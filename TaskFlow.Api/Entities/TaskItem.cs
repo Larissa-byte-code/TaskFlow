@@ -1,0 +1,33 @@
+
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace TaskFlow.Entities
+{
+    public class TaskItem
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+
+        public int ProjectId { get; set; }
+        public Project Project { get; set; } = null!;
+        public required string Title { get; set; }
+        public string? Description { get; set; }
+        public TaskItemStatus Status { get; set; }
+        public TaskPriority Priority { get; set; }
+        public DateTime? DueDate { get; set; }
+        public int CreatedById { get; set; }
+
+        public User CreatedBy { get; set; } = null!;
+        public int? AssigneeId { get; set; }
+        public User? Assignee { get; set; }
+        public required DateTime CreatedAt { get; set; }
+
+        public DateTime? UpdateAt { get; set; }
+
+
+
+
+    }
+}
