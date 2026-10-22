@@ -12,7 +12,9 @@ namespace TaskFlow.Entities
 
         public int ProjectId { get; set; }
         public Project Project { get; set; } = null!;
+        [MaxLength(200)]
         public required string Title { get; set; }
+        [MaxLength(4000)]
         public string? Description { get; set; }
         public TaskItemStatus Status { get; set; }
         public TaskPriority Priority { get; set; }
