@@ -24,7 +24,7 @@ namespace TaskFlow.Entities
         public User? Assignee { get; set; }
         public required DateTime CreatedAt { get; set; }
 
-        public DateTime? UpdateAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
 
 
 
