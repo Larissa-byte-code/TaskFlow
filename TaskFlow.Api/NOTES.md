@@ -37,3 +37,49 @@ Les deux approches
      --Appliquer la migration:dotnet ef database update
 . Database First
      Tu crées d'abord la base et les tables dans SQL Server Management Studio (SSMS), puis tu génères les classes C# à partir de la base existante.
+-
+
+
+Team	-------Le groupe lui-même. Une seule ligne par groupe.
+TeamMember----	L’appartenance : une ligne dit « cette personne est dans ce groupe, avec ce rôle ».
+ProjectMember----	La participation : une ligne dit « cette personne travaille sur ce projet, avec ce rôle ».
+
+Team est le groupe, pas une personne. Et TeamMember n’est pas une personne non plus : c’est la liaison entre une personne et un groupe.
+
+Un exemple avec de vraies données
+
+Les personnes (table Users) :
+
+Id	Nom
+1	Rasoa
+2	Hery
+3	Fanja
+
+Le groupe (table Teams) :
+
+Id	Nom
+1	Équipe Web
+
+Qui est dans le groupe (table TeamMembers) :
+
+TeamId	UserId	Role
+1	         1	Responsable
+1	         2	Membre
+1	         3	Membre
+
+Lecture : « Dans l’Équipe Web, Rasoa est responsable, Hery et Fanja sont membres. »
+
+Les projets de ce groupe (table Projects) :
+
+Id	Nom	          TeamId
+1	Site vitrine	     1
+2	Application mobile	1
+
+Qui travaille sur quel projet (table ProjectMembers) :
+
+ProjectId	     UserId	Role
+1	          1 (Rasoa)	ChefDeProjet
+1	          2 (Hery)	Developpeur
+1	          3 (Fanja)	Developpeur
+2	          3 (Fanja)	ChefDeProjet
+2	          2 (Hery)	Developpeur

@@ -20,7 +20,9 @@ namespace TaskFlow.Entities
           public List<TaskItem> AssignedTasks { get; set; } = new();
           //dans quelles équipes suis-je ?
           public List<TeamMember> TeamMemberships { get; set; } = new();
-         
+          public List<ProjectMember> ProjectMemberships { get; set; } = new();
+          
+
 
 
      }
