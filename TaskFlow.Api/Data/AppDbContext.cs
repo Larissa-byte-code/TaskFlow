@@ -39,6 +39,10 @@ namespace TaskFlow.Data
              modelBuilder.Entity<User>()
                 .HasIndex(u => u.Email)
                 .IsUnique();
+            //Clé composé TeamMember qui fait que soit un cle primaire ici
+             modelBuilder.Entity<TeamMember>()
+                .HasKey(x => new { x.TeamId, x.UserId });
+                
                 
         }
     }

@@ -18,6 +18,9 @@ namespace TaskFlow.Entities
           public DateTime CreatedAt { get; set; }
           public List<TaskItem> CreatedTasks { get; set; } = new();
           public List<TaskItem> AssignedTasks { get; set; } = new();
+          //dans quelles équipes suis-je ?
+          public List<TeamMember> TeamMemberships { get; set; } = new();
+         
 
 
      }
