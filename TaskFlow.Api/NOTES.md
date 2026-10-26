@@ -83,3 +83,9 @@ ProjectId	     UserId	Role
 1	          3 (Fanja)	Developpeur
 2	          3 (Fanja)	ChefDeProjet
 2	          2 (Hery)	Developpeur
+-
+Si on supprime...	     Ce qui arrive
+Un utilisateur	          Refusé s’il a créé une tâche, un projet ou une équipe, s’il est assigné ou membre quelque part
+Une équipe	          Refusé tant qu’elle a des projets. Sinon, ses appartenances partent avec elle
+Un projet	               Ses tâches et ses membres partent avec lui
+Une tâche	               Son historique part avec elle
