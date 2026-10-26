@@ -27,6 +27,7 @@ namespace TaskFlow.Entities
         public required DateTime CreatedAt { get; set; }
 
         public DateTime? UpdatedAt { get; set; }
+        public List<TaskHistory> History { get; set; } = new();
 
 
 
