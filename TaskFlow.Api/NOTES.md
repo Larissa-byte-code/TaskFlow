@@ -89,3 +89,7 @@ Un utilisateur	          Refusé s’il a créé une tâche, un projet ou une é
 Une équipe	          Refusé tant qu’elle a des projets. Sinon, ses appartenances partent avec elle
 Un projet	               Ses tâches et ses membres partent avec lui
 Une tâche	               Son historique part avec elle
+-
+FakeCurrentUser/ICurrentUser.cs
+
+le service FakeCurrentUser sert à simuler l'utilisateur actuellement connecté à l'application, sans avoir besoin de mettre en place une authentification réelle pour le moment.
