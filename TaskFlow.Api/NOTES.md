@@ -93,3 +93,39 @@ Une tâche	               Son historique part avec elle
 FakeCurrentUser/ICurrentUser.cs
 
 le service FakeCurrentUser sert à simuler l'utilisateur actuellement connecté à l'application, sans avoir besoin de mettre en place une authentification réelle pour le moment.
+-
+DTOs
+un DTO sert à définir quelles données ton API accepte de recevoir ou renvoie au client, sans exposer directement toute ton entité de base de données.
+
+DTO signifie Data Transfer Object, c'est-à-dire « objet de transfert de données ».
+Le DTO te permet de choisir précisément les propriétés que le client a le droit d'envoyer.
+1. Client
+
+Envoie le JSON à l'API
+
+2. CreateProjectRequest
+
+Reçoit les données et permet de valider leur format
+
+3. Contrôleur
+
+Vérifie notamment que l'équipe existe et détermine le créateur
+
+4. Entité Project
+
+Est créée puis enregistrée avec Entity Framework Core
+--Project — l'entité
+Représente le projet dans ton modèle métier et dans la base de données. Elle peut contenir Id, CreatedById et les propriétés de navigation.
+
+
+- CreateProjectRequest — le DTO
+Représente les données que le client est autorisé à fournir pour créer un projet. Il permet de contrôler les entrées et de ne pas exposer directement toutes les propriétés de l'entité.
+
+Entité	Propriété	          Ce qu'elle représente
+
+TaskItem	Project	          Le projet auquel appartient la tâche
+TaskItem	CreatedBy	          L'utilisateur qui a créé la tâche
+TaskItem	Assignee	          L'utilisateur auquel la tâche est assignée
+Project	CreatedBy	          L'utilisateur qui a créé le projet
+User	     CreatedTasks	     Les tâches créées par cet utilisateur
+User	     AssignedTasks	     Les tâches assignées à cet utilisateur

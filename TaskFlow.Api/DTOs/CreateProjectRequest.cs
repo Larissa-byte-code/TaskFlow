@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
+
 namespace TaskFlow.DTOs;
 
 public class CreateProjectRequest
@@ -14,5 +15,6 @@ public class CreateProjectRequest
     public DateTime? DueDate { get; set; }
 
     [Range(1, int.MaxValue)]
+    //TeamId	Identifiant de l'équipe, qui doit être supérieur ou égal à 1
     public int TeamId { get; set; }
 }
