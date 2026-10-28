@@ -129,3 +129,30 @@ TaskItem	Assignee	          L'utilisateur auquel la tâche est assignée
 Project	CreatedBy	          L'utilisateur qui a créé le projet
 User	     CreatedTasks	     Les tâches créées par cet utilisateur
 User	     AssignedTasks	     Les tâches assignées à cet utilisateur
+-
+IProjectService:
+
+L’interface IProjectService sert à définir les opérations que le service des projets doit pouvoir effectuer, sans expliquer comment elles fonctionnent.
+
+Imagine que ton application TaskFlow est une entreprise :
+- Le contrôleur est le réceptionniste : il reçoit les demandes.
+- L’interface IProjectService est la liste des services proposés.
+- La classe ProjectService est l’employé qui réalise réellement le travail.(Déclare les opérations que le service doit proposer.)
+- La base de données est l’endroit où les informations sont stockées.
+Par exemple, le contrôleur peut demander à créer un projet. L’interface définit l’existence d’une méthode CreateAsync, et la classe ProjectService contient le code qui réalise cette création.
+
+Méthode	               Ce qu’elle demande au service de faire
+
+CreateAsync	          Créer un projet avec les informations reçues.
+GetByIdAsync	          Trouver un projet à partir de son identifiant.
+ListAsync	               Récupérer tous les projets à afficher.
+UpdateAsync	          Modifier les informations d’un projet existant.
+ArchiveAsync	          Archiver un projet à partir de son identifiant.
+-
+Le rôle de chaque élément dans TaskFlow
+	                         
+-DTO:        Définit ce que le client doit envoyer, pour le DTO de requête. Un DTO de    réponse définit ce que l'API renvoie au client.
+-Interface:  Définit les services demandés par une entité.Elle définit plutôt les  opérations que le service doit  proposer. 
+-Service:    Exécute les opérations.	 Il contient la logique métier et utilise généralement le DbContext pour accéder à la base de données.
+-Contrôleur: Expose le service. Il reçoit les requêtes HTTP, appelle le service et renvoie les réponses HTTP.
+-Exception:  Elle signale une erreur, par exemple un projet introuvable ou une règle métier violée.
