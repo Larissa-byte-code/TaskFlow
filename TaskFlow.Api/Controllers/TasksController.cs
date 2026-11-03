@@ -51,4 +51,10 @@ public class TasksController : ControllerBase
         await _taskService.ArchiveAsync(id);
         return NoContent();
     }
+    [HttpPut("tasks/{id}/assign")]
+    public async Task<ActionResult<TaskResponse>> Assign(int id, AssignTaskRequest request)
+    {
+        var task = await _taskService.AssignAsync(id, request);
+        return Ok(task);
+    }
 }

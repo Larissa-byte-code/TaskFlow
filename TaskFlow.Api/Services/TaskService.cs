@@ -173,4 +173,77 @@ public class TaskService : ITaskService
 
         await _db.SaveChangesAsync();
     }
+    // 6. Affecte une tâche à un développeur (réservé au chef de projet).
+        public async Task<TaskResponse> AssignAsync(int id, AssignTaskRequest request)
+        {
+            var task = await _db.TaskItems
+                .Include(t => t.Project)
+                .FirstOrDefaultAsync(t => t.Id == id);
+
+            if (task is null)
+            {
+                throw new NotFoundException("Tâche introuvable.");
+            }
+
+            // Seul le chef de ce projet peut affecter une tâche.
+            bool isChef = await _db.ProjectMembers.AnyAsync(m =>
+                m.ProjectId == task.ProjectId &&
+                m.UserId == _currentUser.UserId &&
+                m.Role == ProjectRole.ChefDeProjet);
+
+            if (!isChef)
+            {
+                throw new ForbiddenException(
+                    "Seul le chef de projet peut affecter une tâche.");
+            }
+
+            if (task.Project.IsArchived)
+            {
+                throw new BusinessRuleException(
+                    "Impossible d'affecter une tâche d'un projet archivé.");
+            }
+
+            if (task.IsArchived)
+            {
+                throw new BusinessRuleException(
+                    "Impossible d'affecter une tâche archivée.");
+            }
+
+            if (task.Status != TaskItemStatus.Nouvelle)
+            {
+                throw new BusinessRuleException(
+                    "Seule une tâche nouvelle peut être affectée.");
+            }
+
+            // Le développeur désigné doit faire partie du projet.
+            bool isMember = await _db.ProjectMembers.AnyAsync(m =>
+                m.ProjectId == task.ProjectId &&
+                m.UserId == request.AssigneeId);
+
+            if (!isMember)
+            {
+                throw new BusinessRuleException(
+                    "Le développeur désigné n'est pas membre du projet.");
+            }
+
+            var now = DateTime.UtcNow;
+
+            task.AssigneeId = request.AssigneeId;
+            task.Status = TaskItemStatus.Affecte;
+            task.UpdatedAt = now;
+
+            // Trace du changement de statut.
+            task.History.Add(new TaskHistory
+            {
+                ChangedById = _currentUser.UserId,
+                FromStatus = TaskItemStatus.Nouvelle,
+                ToStatus = TaskItemStatus.Affecte,
+                ChangedAt = now
+            });
+
+            // Un seul enregistrement : la tâche et son historique sont écrits ensemble.
+            await _db.SaveChangesAsync();
+
+            return await GetByIdAsync(task.Id);
+        }
 }
