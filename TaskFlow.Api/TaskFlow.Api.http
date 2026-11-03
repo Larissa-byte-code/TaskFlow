@@ -164,3 +164,69 @@ Content-Type: application/json
 {
   "assigneeId": 0
 }
+
+### 36. Affecte -> PriseEnMain (attendu : 200)
+PUT {{host}}/api/tasks/1/status
+Content-Type: application/json
+
+{ "toStatus": "PriseEnMain" }
+
+### 37. PriseEnMain -> Termine, en sautant une étape (attendu : 400, transition impossible)
+PUT {{host}}/api/tasks/1/status
+Content-Type: application/json
+
+{ "toStatus": "Termine" }
+
+### 38. PriseEnMain -> TestEnCours (attendu : 200)
+PUT {{host}}/api/tasks/1/status
+Content-Type: application/json
+
+{ "toStatus": "TestEnCours" }
+
+### 39. TestEnCours -> Termine (attendu : 200)
+PUT {{host}}/api/tasks/1/status
+Content-Type: application/json
+
+{ "toStatus": "Termine" }
+
+### 40. Retour sans motif (attendu : 400, motif obligatoire)
+PUT {{host}}/api/tasks/1/status
+Content-Type: application/json
+
+{ "toStatus": "PriseEnMain" }
+
+### 41. Retour avec motif (attendu : 200)
+PUT {{host}}/api/tasks/1/status
+Content-Type: application/json
+
+{ "toStatus": "PriseEnMain", "reason": "Le bouton de la maquette est mal aligné" }
+
+### 42. PriseEnMain -> TestEnCours (attendu : 200)
+PUT {{host}}/api/tasks/1/status
+Content-Type: application/json
+
+{ "toStatus": "TestEnCours" }
+
+### 43. TestEnCours -> Termine (attendu : 200)
+PUT {{host}}/api/tasks/1/status
+Content-Type: application/json
+
+{ "toStatus": "Termine" }
+
+### 44. Termine -> Livre (attendu : 200)
+PUT {{host}}/api/tasks/1/status
+Content-Type: application/json
+
+{ "toStatus": "Livre" }
+
+### 45. Livre -> PriseEnMain (attendu : 400, une tâche livrée est figée)
+PUT {{host}}/api/tasks/1/status
+Content-Type: application/json
+
+{ "toStatus": "PriseEnMain", "reason": "Test" }
+
+### 46. Tâche inexistante (attendu : 404)
+PUT {{host}}/api/tasks/999/status
+Content-Type: application/json
+
+{ "toStatus": "PriseEnMain" }

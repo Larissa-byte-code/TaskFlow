@@ -17,6 +17,18 @@ public class TaskService : ITaskService
         _currentUser = currentUser;
     }
 
+    // Transitions autorisées : (statut de départ, statut d'arrivée) -> réservé au chef ?
+    // true  = seul le chef de projet peut le faire
+    // false = le développeur désigné peut le faire aussi
+    private static readonly Dictionary<(TaskItemStatus From, TaskItemStatus To), bool> Transitions = new()
+    {
+        [(TaskItemStatus.Affecte, TaskItemStatus.PriseEnMain)] = false,
+        [(TaskItemStatus.PriseEnMain, TaskItemStatus.TestEnCours)] = false,
+        [(TaskItemStatus.TestEnCours, TaskItemStatus.Termine)] = false,
+        [(TaskItemStatus.Termine, TaskItemStatus.PriseEnMain)] = true,
+        [(TaskItemStatus.Termine, TaskItemStatus.Livre)] = true,
+    };
+
     // Convertit une entité TaskItem en DTO TaskResponse.
     private TaskResponse MapToResponse(TaskItem task)
     {
@@ -173,77 +185,162 @@ public class TaskService : ITaskService
 
         await _db.SaveChangesAsync();
     }
+
     // 6. Affecte une tâche à un développeur (réservé au chef de projet).
-        public async Task<TaskResponse> AssignAsync(int id, AssignTaskRequest request)
+    public async Task<TaskResponse> AssignAsync(int id, AssignTaskRequest request)
+    {
+        var task = await _db.TaskItems
+            .Include(t => t.Project)
+            .FirstOrDefaultAsync(t => t.Id == id);
+
+        if (task is null)
         {
-            var task = await _db.TaskItems
-                .Include(t => t.Project)
-                .FirstOrDefaultAsync(t => t.Id == id);
-
-            if (task is null)
-            {
-                throw new NotFoundException("Tâche introuvable.");
-            }
-
-            // Seul le chef de ce projet peut affecter une tâche.
-            bool isChef = await _db.ProjectMembers.AnyAsync(m =>
-                m.ProjectId == task.ProjectId &&
-                m.UserId == _currentUser.UserId &&
-                m.Role == ProjectRole.ChefDeProjet);
-
-            if (!isChef)
-            {
-                throw new ForbiddenException(
-                    "Seul le chef de projet peut affecter une tâche.");
-            }
-
-            if (task.Project.IsArchived)
-            {
-                throw new BusinessRuleException(
-                    "Impossible d'affecter une tâche d'un projet archivé.");
-            }
-
-            if (task.IsArchived)
-            {
-                throw new BusinessRuleException(
-                    "Impossible d'affecter une tâche archivée.");
-            }
-
-            if (task.Status != TaskItemStatus.Nouvelle)
-            {
-                throw new BusinessRuleException(
-                    "Seule une tâche nouvelle peut être affectée.");
-            }
-
-            // Le développeur désigné doit faire partie du projet.
-            bool isMember = await _db.ProjectMembers.AnyAsync(m =>
-                m.ProjectId == task.ProjectId &&
-                m.UserId == request.AssigneeId);
-
-            if (!isMember)
-            {
-                throw new BusinessRuleException(
-                    "Le développeur désigné n'est pas membre du projet.");
-            }
-
-            var now = DateTime.UtcNow;
-
-            task.AssigneeId = request.AssigneeId;
-            task.Status = TaskItemStatus.Affecte;
-            task.UpdatedAt = now;
-
-            // Trace du changement de statut.
-            task.History.Add(new TaskHistory
-            {
-                ChangedById = _currentUser.UserId,
-                FromStatus = TaskItemStatus.Nouvelle,
-                ToStatus = TaskItemStatus.Affecte,
-                ChangedAt = now
-            });
-
-            // Un seul enregistrement : la tâche et son historique sont écrits ensemble.
-            await _db.SaveChangesAsync();
-
-            return await GetByIdAsync(task.Id);
+            throw new NotFoundException("Tâche introuvable.");
         }
+
+        // Seul le chef de ce projet peut affecter une tâche.
+        bool isChef = await _db.ProjectMembers.AnyAsync(m =>
+            m.ProjectId == task.ProjectId &&
+            m.UserId == _currentUser.UserId &&
+            m.Role == ProjectRole.ChefDeProjet);
+
+        if (!isChef)
+        {
+            throw new ForbiddenException(
+                "Seul le chef de projet peut affecter une tâche.");
+        }
+
+        if (task.Project.IsArchived)
+        {
+            throw new BusinessRuleException(
+                "Impossible d'affecter une tâche d'un projet archivé.");
+        }
+
+        if (task.IsArchived)
+        {
+            throw new BusinessRuleException(
+                "Impossible d'affecter une tâche archivée.");
+        }
+
+        if (task.Status != TaskItemStatus.Nouvelle)
+        {
+            throw new BusinessRuleException(
+                "Seule une tâche nouvelle peut être affectée.");
+        }
+
+        // Le développeur désigné doit faire partie du projet.
+        bool isMember = await _db.ProjectMembers.AnyAsync(m =>
+            m.ProjectId == task.ProjectId &&
+            m.UserId == request.AssigneeId);
+
+        if (!isMember)
+        {
+            throw new BusinessRuleException(
+                "Le développeur désigné n'est pas membre du projet.");
+        }
+
+        var now = DateTime.UtcNow;
+
+        task.AssigneeId = request.AssigneeId;
+        task.Status = TaskItemStatus.Affecte;
+        task.UpdatedAt = now;
+
+        // Trace du changement de statut.
+        task.History.Add(new TaskHistory
+        {
+            ChangedById = _currentUser.UserId,
+            FromStatus = TaskItemStatus.Nouvelle,
+            ToStatus = TaskItemStatus.Affecte,
+            ChangedAt = now
+        });
+
+        // Un seul enregistrement : la tâche et son historique sont écrits ensemble.
+        await _db.SaveChangesAsync();
+
+        return await GetByIdAsync(task.Id);
+    }
+
+    // 7. Fait avancer une tâche dans le workflow.
+    public async Task<TaskResponse> ChangeStatusAsync(int id, ChangeStatusRequest request)
+    {
+        var task = await _db.TaskItems
+            .Include(t => t.Project)
+            .FirstOrDefaultAsync(t => t.Id == id);
+
+        if (task is null)
+        {
+            throw new NotFoundException("Tâche introuvable.");
+        }
+
+        bool isChef = await _db.ProjectMembers.AnyAsync(m =>
+            m.ProjectId == task.ProjectId &&
+            m.UserId == _currentUser.UserId &&
+            m.Role == ProjectRole.ChefDeProjet);
+
+        bool isAssignee = task.AssigneeId == _currentUser.UserId;
+
+        // Ni chef, ni développeur désigné : aucun droit sur cette tâche.
+        if (!isChef && !isAssignee)
+        {
+            throw new ForbiddenException(
+                "Vous n'avez pas le droit de changer le statut de cette tâche.");
+        }
+
+        if (task.Project.IsArchived)
+        {
+            throw new BusinessRuleException(
+                "Impossible de changer le statut d'une tâche d'un projet archivé.");
+        }
+
+        if (task.IsArchived)
+        {
+            throw new BusinessRuleException(
+                "Impossible de changer le statut d'une tâche archivée.");
+        }
+
+        // Cette transition existe-t-elle dans la table ?
+        if (!Transitions.TryGetValue((task.Status, request.ToStatus), out bool chefOnly))
+        {
+            throw new BusinessRuleException(
+                $"Transition impossible : {task.Status} vers {request.ToStatus}.");
+        }
+
+        // Certaines transitions sont réservées au chef.
+        if (chefOnly && !isChef)
+        {
+            throw new ForbiddenException(
+                "Seul le chef de projet peut effectuer cette transition.");
+        }
+
+        // Le retour d'une tâche terminée doit être expliqué.
+        bool isReturn = task.Status == TaskItemStatus.Termine
+                        && request.ToStatus == TaskItemStatus.PriseEnMain;
+
+        if (isReturn && string.IsNullOrWhiteSpace(request.Reason))
+        {
+            throw new BusinessRuleException(
+                "Un motif est obligatoire pour renvoyer une tâche terminée.");
+        }
+
+        var from = task.Status;
+        var now = DateTime.UtcNow;
+
+        task.Status = request.ToStatus;
+        task.UpdatedAt = now;
+
+        task.History.Add(new TaskHistory
+        {
+            ChangedById = _currentUser.UserId,
+            FromStatus = from,
+            ToStatus = request.ToStatus,
+            Reason = string.IsNullOrWhiteSpace(request.Reason)
+                ? null
+                : request.Reason.Trim(),
+            ChangedAt = now
+        });
+
+        await _db.SaveChangesAsync();
+
+        return await GetByIdAsync(task.Id);
+    }
 }

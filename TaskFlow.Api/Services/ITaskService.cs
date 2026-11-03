@@ -13,5 +13,8 @@ public interface ITaskService
     Task<TaskResponse> UpdateAsync(int id, UpdateTaskRequest request);
 
     Task ArchiveAsync(int id);
+
     Task<TaskResponse> AssignAsync(int id, AssignTaskRequest request);
+
+    Task<TaskResponse> ChangeStatusAsync(int id, ChangeStatusRequest request);
 }
