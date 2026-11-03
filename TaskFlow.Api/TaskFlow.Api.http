@@ -54,3 +54,27 @@ Content-Type: application/json
   "name": "Test équipe inconnue",
   "teamId": 999
 }
+
+
+
+### 9. Dates incohérentes à la création
+POST {{host}}/api/projects
+Content-Type: application/json
+
+{
+  "name": "Test dates",
+  "startDate": "2026-12-31T00:00:00",
+  "dueDate": "2026-11-01T00:00:00",
+  "teamId": 1
+}
+
+### 10. Modifier un projet archivé (le projet 1 est archivé depuis tout à l'heure)
+PUT {{host}}/api/projects/1
+Content-Type: application/json
+
+{
+  "name": "Tentative de modification"
+}
+
+### 11. Archiver une deuxième fois le projet 1
+DELETE {{host}}/api/projects/1
