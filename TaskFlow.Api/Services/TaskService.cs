@@ -117,8 +117,34 @@ public class TaskService : ITaskService
                 .ToList();
         }
 
-    public Task<TaskResponse> UpdateAsync(int id, UpdateTaskRequest request)
-        => throw new NotImplementedException();
+   // 4. Modifie une tâche existante.
+    public async Task<TaskResponse> UpdateAsync(int id, UpdateTaskRequest request)
+    {
+        var task = await _db.TaskItems
+            .Include(t => t.Project)
+            .FirstOrDefaultAsync(t => t.Id == id);
+
+        if (task is null)
+        {
+            throw new NotFoundException("Tâche introuvable.");
+        }
+
+        if (task.Project.IsArchived)
+        {
+            throw new BusinessRuleException(
+                "Impossible de modifier une tâche d'un projet archivé.");
+        }
+
+        task.Title = request.Title;
+        task.Description = request.Description;
+        task.Priority = request.Priority;
+        task.DueDate = request.DueDate;
+        task.UpdatedAt = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+
+        return await GetByIdAsync(task.Id);
+    }
 
     public Task DeleteAsync(int id)
         => throw new NotImplementedException();

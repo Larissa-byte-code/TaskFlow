@@ -61,3 +61,32 @@ GET {{host}}/api/projects/2/tasks
 
 ### 20. Lister les tâches d'un projet inexistant (attendu : 404)
 GET {{host}}/api/projects/999/tasks
+
+### 21. Modifier la tâche 1
+PUT {{host}}/api/tasks/1
+Content-Type: application/json
+
+{
+  "title": "Préparer la maquette v2",
+  "description": "Version corrigée",
+  "priority": "Critique",
+  "dueDate": "2026-11-25T00:00:00"
+}
+
+### 22. Modifier une tâche inexistante (attendu : 404)
+PUT {{host}}/api/tasks/999
+Content-Type: application/json
+
+{
+  "title": "Introuvable",
+  "priority": "Faible"
+}
+
+### 23. Titre vide (attendu : 400 de validation)
+PUT {{host}}/api/tasks/1
+Content-Type: application/json
+
+{
+  "title": "",
+  "priority": "Faible"
+}

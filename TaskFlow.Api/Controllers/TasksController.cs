@@ -36,4 +36,10 @@ public class TasksController : ControllerBase
         var task = await _taskService.GetByIdAsync(id);
         return Ok(task);
     }
+    [HttpPut("tasks/{id}")]
+    public async Task<ActionResult<TaskResponse>> Update(int id, UpdateTaskRequest request)
+    {
+        var task = await _taskService.UpdateAsync(id, request);
+        return Ok(task);
+    }
 }
