@@ -10,8 +10,7 @@ using Xunit;
 
 namespace TaskFlow.Tests;
 
-// Un faux utilisateur courant pour les tests.
-// Il renvoie l'identifiant qu'on lui donne.
+// Faux utilisateur courant utilisé pour les tests.
 public class TestCurrentUser : ICurrentUser
 {
     public TestCurrentUser(int userId) => UserId = userId;
@@ -26,8 +25,6 @@ public class ProjectServiceTests : IDisposable
     private readonly int _userId;
     private readonly int _teamId;
 
-    // Exécuté avant chaque test :
-    // crée une base de données en mémoire avec un utilisateur et une équipe.
     public ProjectServiceTests()
     {
         _connection = new SqliteConnection("DataSource=:memory:");
@@ -38,7 +35,6 @@ public class ProjectServiceTests : IDisposable
             .Options;
 
         using var context = new AppDbContext(_options);
-
         context.Database.EnsureCreated();
 
         var user = new User
@@ -64,15 +60,11 @@ public class ProjectServiceTests : IDisposable
         _teamId = team.Id;
     }
 
-    // Exécuté après chaque test :
-    // ferme la connexion et libère la base en mémoire.
     public void Dispose()
     {
         _connection.Dispose();
     }
 
-    // Construit le service à tester avec le contexte
-    // et l'utilisateur courant de test.
     private ProjectService CreateService(AppDbContext context)
     {
         return new ProjectService(
@@ -80,12 +72,10 @@ public class ProjectServiceTests : IDisposable
             new TestCurrentUser(_userId));
     }
 
-    // TEST 1 :
-    // Vérifie la création du projet et les informations renvoyées.
+    // TEST 1 : crée un projet et son chef de projet.
     [Fact]
     public async Task CreateAsync_cree_le_projet_et_renvoie_les_noms()
     {
-        // ARRANGE : préparer les données.
         using var context = new AppDbContext(_options);
         var service = CreateService(context);
 
@@ -95,16 +85,13 @@ public class ProjectServiceTests : IDisposable
             TeamId = _teamId
         };
 
-        // ACT : créer le projet.
         var response = await service.CreateAsync(request);
 
-        // ASSERT : vérifier la réponse.
         Assert.Equal("Site vitrine", response.Name);
         Assert.Equal("Équipe Web", response.TeamName);
         Assert.Equal("Rasoa", response.CreatedByName);
         Assert.False(response.IsArchived);
 
-        // Vérifier que le projet possède bien son membre initial.
         var project = await context.Projects
             .Include(p => p.Members)
             .FirstAsync(p => p.Id == response.Id);
@@ -117,9 +104,7 @@ public class ProjectServiceTests : IDisposable
         Assert.Equal(ProjectRole.ChefDeProjet, member.Role);
     }
 
-    // TEST 2 :
-    // Vérifie qu'on ne peut pas créer un projet
-    // avec une équipe qui n'existe pas.
+    // TEST 2 : refuse une équipe inexistante.
     [Fact]
     public async Task CreateAsync_refuse_une_equipe_inexistante()
     {
@@ -136,8 +121,7 @@ public class ProjectServiceTests : IDisposable
             () => service.CreateAsync(request));
     }
 
-    // TEST 3 :
-    // Vérifie que l'archivage marque le projet comme archivé.
+    // TEST 3 : archive correctement un projet.
     [Fact]
     public async Task ArchiveAsync_marque_le_projet_comme_archive()
     {
@@ -158,9 +142,7 @@ public class ProjectServiceTests : IDisposable
         Assert.True(archived.IsArchived);
     }
 
-    // TEST 4 :
-    // Vérifie qu'une date de début postérieure à la date de fin
-    // provoque une BusinessRuleException.
+    // TEST 4 : refuse des dates invalides.
     [Fact]
     public async Task CreateAsync_refuse_des_dates_invalides()
     {
@@ -179,9 +161,7 @@ public class ProjectServiceTests : IDisposable
             () => service.CreateAsync(request));
     }
 
-    // TEST 5 :
-    // Vérifie qu'une recherche d'un projet inexistant
-    // provoque une NotFoundException.
+    // TEST 5 : lève une exception si le projet est absent.
     [Fact]
     public async Task GetByIdAsync_lance_exception_si_projet_absent()
     {
@@ -190,5 +170,83 @@ public class ProjectServiceTests : IDisposable
 
         await Assert.ThrowsAsync<NotFoundException>(
             () => service.GetByIdAsync(9999));
+    }
+
+    // TEST 6 : la liste ignore les projets archivés.
+    [Fact]
+    public async Task ListAsync_ne_renvoie_pas_les_projets_archives()
+    {
+        using var context = new AppDbContext(_options);
+        var service = CreateService(context);
+
+        var premier = await service.CreateAsync(
+            new CreateProjectRequest
+            {
+                Name = "Premier",
+                TeamId = _teamId
+            });
+
+        var second = await service.CreateAsync(
+            new CreateProjectRequest
+            {
+                Name = "Second",
+                TeamId = _teamId
+            });
+
+        await service.ArchiveAsync(premier.Id);
+
+        var liste = await service.ListAsync();
+
+        var seul = Assert.Single(liste);
+
+        Assert.Equal(second.Id, seul.Id);
+        Assert.Equal("Second", seul.Name);
+    }
+
+    // TEST 7 : refuse de modifier un projet archivé.
+    [Fact]
+    public async Task UpdateAsync_refuse_un_projet_archive()
+    {
+        using var context = new AppDbContext(_options);
+        var service = CreateService(context);
+
+        var created = await service.CreateAsync(
+            new CreateProjectRequest
+            {
+                Name = "Site vitrine",
+                TeamId = _teamId
+            });
+
+        await service.ArchiveAsync(created.Id);
+
+        await Assert.ThrowsAsync<BusinessRuleException>(
+            () => service.UpdateAsync(
+                created.Id,
+                new UpdateProjectRequest
+                {
+                    Name = "Nouveau nom"
+                }));
+    }
+
+    // TEST 8 : refuse un second archivage.
+    [Fact]
+    public async Task ArchiveAsync_refuse_un_second_archivage()
+    {
+        using var context = new AppDbContext(_options);
+        var service = CreateService(context);
+
+        var created = await service.CreateAsync(
+            new CreateProjectRequest
+            {
+                Name = "Site vitrine",
+                TeamId = _teamId
+            });
+
+        // Premier archivage : il doit réussir.
+        await service.ArchiveAsync(created.Id);
+
+        // Second archivage : il doit lever une exception.
+        await Assert.ThrowsAsync<BusinessRuleException>(
+            () => service.ArchiveAsync(created.Id));
     }
 }

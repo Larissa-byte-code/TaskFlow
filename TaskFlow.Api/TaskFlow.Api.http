@@ -1,6 +1,45 @@
-@TaskFlow.Api_HostAddress = http://localhost:5019
 
-GET {{TaskFlow.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+@host = http://localhost:5019
 
-###
+### 1. Créer un projet valide
+POST {{host}}/api/projects
+Content-Type: application/json
+
+{
+  "name": "Site vitrine",
+  "description": "Premier projet de test",
+  "startDate": "2026-11-10T00:00:00",
+  "dueDate": "2026-12-20T00:00:00",
+  "teamId": 1
+}
+
+### 2. Lire le projet créé (remplace 1 par l'Id reçu)
+GET {{host}}/api/projects/1
+
+### 3. Test de validation : nom vide et équipe invalide
+POST {{host}}/api/projects
+Content-Type: application/json
+
+{
+  "name": "",
+  "teamId": 0
+}
+### 4. Lister les projets
+GET {{host}}/api/projects
+
+### 5. Modifier le projet 1
+PUT {{host}}/api/projects/1
+Content-Type: application/json
+
+{
+  "name": "Site vitrine v2",
+  "description": "Description modifiée",
+  "startDate": "2026-11-10T00:00:00",
+  "dueDate": "2026-12-31T00:00:00"
+}
+
+### 6. Archiver le projet 1
+DELETE {{host}}/api/projects/1
+
+### 7. Relire la liste après l'archivage
+GET {{host}}/api/projects
