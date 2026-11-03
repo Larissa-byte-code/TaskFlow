@@ -83,34 +83,69 @@ public class TaskServiceTests : IDisposable
 
     // Crée un utilisateur développeur et, si demandé, l'ajoute au projet.
     private async Task<int> AddDeveloperAsync(
-        AppDbContext context,
-        int projectId,
-        bool addToProject = true)
-    {
-        var user = new User
+    AppDbContext context,
+    int projectId,
+    bool addToProject = true,
+    string email = "hery@test.com",
+    string displayName = "Hery")
         {
-            Email = "hery@test.com",
-            DisplayName = "Hery",
-            PasswordHash = "x"
-        };
-
-        context.Users.Add(user);
-        await context.SaveChangesAsync();
-
-        if (addToProject)
-        {
-            context.ProjectMembers.Add(new ProjectMember
+            var user = new User
             {
-                ProjectId = projectId,
-                UserId = user.Id,
-                Role = ProjectRole.Developpeur,
-                JoinedAt = DateTime.UtcNow
-            });
-            await context.SaveChangesAsync();
-        }
+                Email = email,
+                DisplayName = displayName,
+                PasswordHash = "x"
+            };
 
-        return user.Id;
-    }
+            context.Users.Add(user);
+            await context.SaveChangesAsync();
+
+            if (addToProject)
+            {
+                context.ProjectMembers.Add(new ProjectMember
+                {
+                    ProjectId = projectId,
+                    UserId = user.Id,
+                    Role = ProjectRole.Developpeur,
+                    JoinedAt = DateTime.UtcNow
+                });
+                await context.SaveChangesAsync();
+            }
+
+            return user.Id;
+        }
+                    // Crée une tâche et l'affecte au développeur (statut Affecte).
+            private async Task<int> CreateAssignedTaskAsync(
+                TaskService chefService,
+                int projectId,
+                int devId)
+            {
+                var created = await chefService.CreateAsync(
+                    projectId, new CreateTaskRequest { Title = "Préparer la maquette" });
+
+                await chefService.AssignAsync(
+                    created.Id, new AssignTaskRequest { AssigneeId = devId });
+
+                return created.Id;
+            }
+
+            // Change le statut d'une tâche.
+            private Task<TaskResponse> MoveAsync(
+                TaskService service,
+                int taskId,
+                TaskItemStatus to,
+                string? reason = null)
+            {
+                return service.ChangeStatusAsync(
+                    taskId, new ChangeStatusRequest { ToStatus = to, Reason = reason });
+            }
+
+            // Amène une tâche affectée jusqu'à Termine.
+            private async Task MoveToTermineAsync(TaskService service, int taskId)
+            {
+                await MoveAsync(service, taskId, TaskItemStatus.PriseEnMain);
+                await MoveAsync(service, taskId, TaskItemStatus.TestEnCours);
+                await MoveAsync(service, taskId, TaskItemStatus.Termine);
+            }
     // TEST 1 : crée une tâche avec les valeurs par défaut.
     [Fact]
     public async Task CreateAsync_cree_la_tache_avec_les_valeurs_par_defaut()
@@ -402,4 +437,168 @@ public async Task AssignAsync_refuse_un_utilisateur_qui_n_est_pas_chef()
                 () => service.AssignAsync(
                     9999, new AssignTaskRequest { AssigneeId = 1 }));
         }
+        // TEST 16 : le chef fait avancer la tâche et l'historique est écrit.
+[Fact]
+public async Task ChangeStatusAsync_le_chef_fait_avancer_la_tache_et_ecrit_l_historique()
+{
+    using var context = new AppDbContext(_options);
+    var service = CreateTaskService(context);
+    var projectId = await CreateProjectAsync(context);
+    var devId = await AddDeveloperAsync(context, projectId);
+    var taskId = await CreateAssignedTaskAsync(service, projectId, devId);
+
+    var result = await MoveAsync(service, taskId, TaskItemStatus.PriseEnMain);
+
+    Assert.Equal(TaskItemStatus.PriseEnMain, result.Status);
+
+    var task = await context.TaskItems
+        .Include(t => t.History)
+        .FirstAsync(t => t.Id == taskId);
+
+    // Une ligne pour l'affectation, une pour ce changement.
+    Assert.Equal(2, task.History.Count);
+
+    var last = task.History.OrderBy(h => h.Id).Last();
+
+    Assert.Equal(TaskItemStatus.Affecte, last.FromStatus);
+    Assert.Equal(TaskItemStatus.PriseEnMain, last.ToStatus);
+    Assert.Equal(_userId, last.ChangedById);
+}
+
+// TEST 17 : le développeur désigné peut faire avancer sa tâche.
+[Fact]
+public async Task ChangeStatusAsync_le_developpeur_designe_peut_faire_avancer_sa_tache()
+{
+    using var context = new AppDbContext(_options);
+    var chefService = CreateTaskService(context);
+    var projectId = await CreateProjectAsync(context);
+    var devId = await AddDeveloperAsync(context, projectId);
+    var taskId = await CreateAssignedTaskAsync(chefService, projectId, devId);
+
+    var devService = CreateTaskService(context, devId);
+
+    var result = await MoveAsync(devService, taskId, TaskItemStatus.PriseEnMain);
+
+    Assert.Equal(TaskItemStatus.PriseEnMain, result.Status);
+
+    var task = await context.TaskItems
+        .Include(t => t.History)
+        .FirstAsync(t => t.Id == taskId);
+
+    var last = task.History.OrderBy(h => h.Id).Last();
+
+    Assert.Equal(devId, last.ChangedById);
+}
+
+// TEST 18 : un membre qui n'est ni chef ni désigné est refusé.
+[Fact]
+public async Task ChangeStatusAsync_refuse_un_membre_etranger_a_la_tache()
+{
+    using var context = new AppDbContext(_options);
+    var chefService = CreateTaskService(context);
+    var projectId = await CreateProjectAsync(context);
+    var devId = await AddDeveloperAsync(context, projectId);
+    var otherId = await AddDeveloperAsync(
+        context, projectId, email: "lala@test.com", displayName: "Lala");
+    var taskId = await CreateAssignedTaskAsync(chefService, projectId, devId);
+
+    var otherService = CreateTaskService(context, otherId);
+
+    await Assert.ThrowsAsync<ForbiddenException>(
+        () => MoveAsync(otherService, taskId, TaskItemStatus.PriseEnMain));
+}
+
+// TEST 19 : refuse une transition qui n'existe pas.
+[Fact]
+public async Task ChangeStatusAsync_refuse_une_transition_inexistante()
+{
+    using var context = new AppDbContext(_options);
+    var service = CreateTaskService(context);
+    var projectId = await CreateProjectAsync(context);
+    var devId = await AddDeveloperAsync(context, projectId);
+    var taskId = await CreateAssignedTaskAsync(service, projectId, devId);
+
+    // Affecte -> Termine saute deux étapes.
+    await Assert.ThrowsAsync<BusinessRuleException>(
+        () => MoveAsync(service, taskId, TaskItemStatus.Termine));
+}
+
+// TEST 20 : seul le chef peut livrer.
+[Fact]
+public async Task ChangeStatusAsync_reserve_la_livraison_au_chef()
+{
+    using var context = new AppDbContext(_options);
+    var chefService = CreateTaskService(context);
+    var projectId = await CreateProjectAsync(context);
+    var devId = await AddDeveloperAsync(context, projectId);
+    var taskId = await CreateAssignedTaskAsync(chefService, projectId, devId);
+
+    await MoveToTermineAsync(chefService, taskId);
+
+    var devService = CreateTaskService(context, devId);
+
+    await Assert.ThrowsAsync<ForbiddenException>(
+        () => MoveAsync(devService, taskId, TaskItemStatus.Livre));
+}
+
+// TEST 21 : le retour d'une tâche terminée exige un motif.
+[Fact]
+public async Task ChangeStatusAsync_exige_un_motif_pour_le_retour()
+{
+    using var context = new AppDbContext(_options);
+    var service = CreateTaskService(context);
+    var projectId = await CreateProjectAsync(context);
+    var devId = await AddDeveloperAsync(context, projectId);
+    var taskId = await CreateAssignedTaskAsync(service, projectId, devId);
+
+    await MoveToTermineAsync(service, taskId);
+
+    await Assert.ThrowsAsync<BusinessRuleException>(
+        () => MoveAsync(service, taskId, TaskItemStatus.PriseEnMain));
+}
+
+// TEST 22 : le motif du retour est enregistré dans l'historique.
+[Fact]
+public async Task ChangeStatusAsync_enregistre_le_motif_du_retour()
+{
+    using var context = new AppDbContext(_options);
+    var service = CreateTaskService(context);
+    var projectId = await CreateProjectAsync(context);
+    var devId = await AddDeveloperAsync(context, projectId);
+    var taskId = await CreateAssignedTaskAsync(service, projectId, devId);
+
+    await MoveToTermineAsync(service, taskId);
+
+    await MoveAsync(
+        service, taskId, TaskItemStatus.PriseEnMain,
+        "Le bouton est mal aligné");
+
+    var task = await context.TaskItems
+        .Include(t => t.History)
+        .FirstAsync(t => t.Id == taskId);
+
+    var last = task.History.OrderBy(h => h.Id).Last();
+
+    Assert.Equal(TaskItemStatus.Termine, last.FromStatus);
+    Assert.Equal(TaskItemStatus.PriseEnMain, last.ToStatus);
+    Assert.Equal("Le bouton est mal aligné", last.Reason);
+}
+
+// TEST 23 : une tâche livrée est figée.
+[Fact]
+public async Task ChangeStatusAsync_refuse_de_modifier_une_tache_livree()
+{
+    using var context = new AppDbContext(_options);
+    var service = CreateTaskService(context);
+    var projectId = await CreateProjectAsync(context);
+    var devId = await AddDeveloperAsync(context, projectId);
+    var taskId = await CreateAssignedTaskAsync(service, projectId, devId);
+
+    await MoveToTermineAsync(service, taskId);
+    await MoveAsync(service, taskId, TaskItemStatus.Livre);
+
+    await Assert.ThrowsAsync<BusinessRuleException>(
+        () => MoveAsync(
+            service, taskId, TaskItemStatus.PriseEnMain, "Test"));
+}
 }
