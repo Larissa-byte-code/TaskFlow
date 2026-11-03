@@ -12,5 +12,5 @@ public interface ITaskService
 
     Task<TaskResponse> UpdateAsync(int id, UpdateTaskRequest request);
 
-    Task DeleteAsync(int id);
+    Task ArchiveAsync(int id);
 }

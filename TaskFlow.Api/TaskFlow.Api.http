@@ -90,3 +90,20 @@ Content-Type: application/json
   "title": "",
   "priority": "Faible"
 }
+### 24. Archiver la tâche 2 (attendu : 204)
+DELETE {{host}}/api/tasks/2
+
+### 25. Relire la tâche 2 (attendu : 200, "isArchived": true)
+GET {{host}}/api/tasks/2
+
+### 26. Modifier la tâche archivée (attendu : 400)
+PUT {{host}}/api/tasks/2
+Content-Type: application/json
+
+{
+  "title": "Nouvelle tentative",
+  "priority": "Haute"
+}
+
+### 27. Archiver une deuxième fois (attendu : 400)
+DELETE {{host}}/api/tasks/2

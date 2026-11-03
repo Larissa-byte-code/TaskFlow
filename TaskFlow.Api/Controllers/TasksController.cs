@@ -23,6 +23,7 @@ public class TasksController : ControllerBase
         var task = await _taskService.CreateAsync(projectId, request);
         return CreatedAtAction(nameof(GetById), new { id = task.Id }, task);
     }
+
     [HttpGet("projects/{projectId}/tasks")]
     public async Task<ActionResult<List<TaskResponse>>> ListByProject(int projectId)
     {
@@ -36,10 +37,18 @@ public class TasksController : ControllerBase
         var task = await _taskService.GetByIdAsync(id);
         return Ok(task);
     }
+
     [HttpPut("tasks/{id}")]
     public async Task<ActionResult<TaskResponse>> Update(int id, UpdateTaskRequest request)
     {
         var task = await _taskService.UpdateAsync(id, request);
         return Ok(task);
+    }
+
+    [HttpDelete("tasks/{id}")]
+    public async Task<IActionResult> Archive(int id)
+    {
+        await _taskService.ArchiveAsync(id);
+        return NoContent();
     }
 }

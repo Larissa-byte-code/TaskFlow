@@ -34,7 +34,7 @@ public class TaskService : ITaskService
             CreatedByName = task.CreatedBy.DisplayName,
             AssigneeId = task.AssigneeId,
             AssigneeName = task.Assignee?.DisplayName,
-            IsArchived = task.IsArchived,
+            IsArchived = task.IsArchived
         };
     }
 
@@ -93,32 +93,31 @@ public class TaskService : ITaskService
         return MapToResponse(task);
     }
 
-    
-   // 3. Liste les tâches d'un projet.
-        public async Task<List<TaskResponse>> ListByProjectAsync(int projectId)
+    // 3. Liste les tâches d'un projet.
+    public async Task<List<TaskResponse>> ListByProjectAsync(int projectId)
+    {
+        bool projectExists = await _db.Projects
+            .AnyAsync(p => p.Id == projectId);
+
+        if (!projectExists)
         {
-            bool projectExists = await _db.Projects
-                .AnyAsync(p => p.Id == projectId);
-
-            if (!projectExists)
-            {
-                throw new NotFoundException("Projet introuvable.");
-            }
-
-            var tasks = await _db.TaskItems
-                .AsNoTracking()
-                .Include(t => t.CreatedBy)
-                .Include(t => t.Assignee)
-                .Where(t => t.ProjectId == projectId)
-                .OrderByDescending(t => t.CreatedAt)
-                .ToListAsync();
-
-            return tasks
-                .Select(task => MapToResponse(task))
-                .ToList();
+            throw new NotFoundException("Projet introuvable.");
         }
 
-   // 4. Modifie une tâche existante.
+        var tasks = await _db.TaskItems
+            .AsNoTracking()
+            .Include(t => t.CreatedBy)
+            .Include(t => t.Assignee)
+            .Where(t => t.ProjectId == projectId)
+            .OrderByDescending(t => t.CreatedAt)
+            .ToListAsync();
+
+        return tasks
+            .Select(task => MapToResponse(task))
+            .ToList();
+    }
+
+    // 4. Modifie une tâche existante.
     public async Task<TaskResponse> UpdateAsync(int id, UpdateTaskRequest request)
     {
         var task = await _db.TaskItems
@@ -136,6 +135,12 @@ public class TaskService : ITaskService
                 "Impossible de modifier une tâche d'un projet archivé.");
         }
 
+        if (task.IsArchived)
+        {
+            throw new BusinessRuleException(
+                "Impossible de modifier une tâche archivée.");
+        }
+
         task.Title = request.Title;
         task.Description = request.Description;
         task.Priority = request.Priority;
@@ -147,6 +152,25 @@ public class TaskService : ITaskService
         return await GetByIdAsync(task.Id);
     }
 
-    public Task DeleteAsync(int id)
-        => throw new NotImplementedException();
+    // 5. Archive une tâche existante.
+    public async Task ArchiveAsync(int id)
+    {
+        var task = await _db.TaskItems
+            .FirstOrDefaultAsync(t => t.Id == id);
+
+        if (task is null)
+        {
+            throw new NotFoundException("Tâche introuvable.");
+        }
+
+        if (task.IsArchived)
+        {
+            throw new BusinessRuleException("Cette tâche est déjà archivée.");
+        }
+
+        task.IsArchived = true;
+        task.UpdatedAt = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+    }
 }
