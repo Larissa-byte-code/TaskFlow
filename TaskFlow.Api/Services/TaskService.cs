@@ -33,7 +33,8 @@ public class TaskService : ITaskService
             UpdatedAt = task.UpdatedAt,
             CreatedByName = task.CreatedBy.DisplayName,
             AssigneeId = task.AssigneeId,
-            AssigneeName = task.Assignee?.DisplayName
+            AssigneeName = task.Assignee?.DisplayName,
+            IsArchived = task.IsArchived,
         };
     }
 

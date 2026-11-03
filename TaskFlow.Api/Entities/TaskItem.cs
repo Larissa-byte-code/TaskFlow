@@ -28,6 +28,7 @@ namespace TaskFlow.Entities
 
         public DateTime? UpdatedAt { get; set; }
         public List<TaskHistory> History { get; set; } = new();
+        public bool IsArchived { get; set; }
 
 
 

@@ -21,4 +21,5 @@ public class TaskResponse
 
     public int? AssigneeId { get; set; }
     public string? AssigneeName { get; set; }
+    public bool IsArchived { get; set; }
 }
