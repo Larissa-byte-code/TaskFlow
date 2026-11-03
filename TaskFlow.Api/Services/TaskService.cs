@@ -343,4 +343,42 @@ public class TaskService : ITaskService
 
         return await GetByIdAsync(task.Id);
     }
+    // 8. Renvoie l'historique d'une tâche (réservé aux membres du projet).
+    public async Task<List<TaskHistoryResponse>> GetHistoryAsync(int id)
+    {
+        var task = await _db.TaskItems
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == id);
+
+        if (task is null)
+        {
+            throw new NotFoundException("Tâche introuvable.");
+        }
+
+        bool isMember = await _db.ProjectMembers.AnyAsync(m =>
+            m.ProjectId == task.ProjectId &&
+            m.UserId == _currentUser.UserId);
+
+        if (!isMember)
+        {
+            throw new ForbiddenException(
+                "Seuls les membres du projet peuvent consulter l'historique.");
+        }
+
+        return await _db.TaskItems
+            .AsNoTracking()
+            .Where(t => t.Id == id)
+            .SelectMany(t => t.History)
+            .OrderBy(h => h.Id)
+            .Select(h => new TaskHistoryResponse
+            {
+                Id = h.Id,
+                FromStatus = h.FromStatus,
+                ToStatus = h.ToStatus,
+                Reason = h.Reason,
+                ChangedAt = h.ChangedAt,
+                ChangedByName = h.ChangedBy.DisplayName
+            })
+            .ToListAsync();
+    }
 }

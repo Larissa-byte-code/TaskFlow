@@ -17,4 +17,5 @@ public interface ITaskService
     Task<TaskResponse> AssignAsync(int id, AssignTaskRequest request);
 
     Task<TaskResponse> ChangeStatusAsync(int id, ChangeStatusRequest request);
+    Task<List<TaskHistoryResponse>> GetHistoryAsync(int id);
 }

@@ -601,4 +601,65 @@ public async Task ChangeStatusAsync_refuse_de_modifier_une_tache_livree()
         () => MoveAsync(
             service, taskId, TaskItemStatus.PriseEnMain, "Test"));
 }
+// TEST 24 : l'historique est dans l'ordre et contient le motif.
+[Fact]
+public async Task GetHistoryAsync_renvoie_l_historique_dans_l_ordre_avec_le_motif()
+{
+    using var context = new AppDbContext(_options);
+    var service = CreateTaskService(context);
+    var projectId = await CreateProjectAsync(context);
+    var devId = await AddDeveloperAsync(context, projectId);
+    var taskId = await CreateAssignedTaskAsync(service, projectId, devId);
+
+    await MoveToTermineAsync(service, taskId);
+    await MoveAsync(
+        service, taskId, TaskItemStatus.PriseEnMain,
+        "Le bouton est mal aligné");
+
+    var history = await service.GetHistoryAsync(taskId);
+
+    // Affectation + 3 avancées + 1 retour.
+    Assert.Equal(5, history.Count);
+
+    Assert.Equal(TaskItemStatus.Nouvelle, history[0].FromStatus);
+    Assert.Equal(TaskItemStatus.Affecte, history[0].ToStatus);
+    Assert.Equal("Rasoa", history[0].ChangedByName);
+
+    var last = history[^1];
+
+    Assert.Equal(TaskItemStatus.Termine, last.FromStatus);
+    Assert.Equal(TaskItemStatus.PriseEnMain, last.ToStatus);
+    Assert.Equal("Le bouton est mal aligné", last.Reason);
+}
+
+// TEST 25 : un utilisateur hors du projet ne peut pas lire l'historique.
+[Fact]
+public async Task GetHistoryAsync_refuse_un_utilisateur_hors_du_projet()
+{
+    using var context = new AppDbContext(_options);
+    var chefService = CreateTaskService(context);
+    var projectId = await CreateProjectAsync(context);
+    var devId = await AddDeveloperAsync(context, projectId);
+    var taskId = await CreateAssignedTaskAsync(chefService, projectId, devId);
+
+    var outsiderId = await AddDeveloperAsync(
+        context, projectId, addToProject: false,
+        email: "externe@test.com", displayName: "Externe");
+
+    var outsiderService = CreateTaskService(context, outsiderId);
+
+    await Assert.ThrowsAsync<ForbiddenException>(
+        () => outsiderService.GetHistoryAsync(taskId));
+}
+
+// TEST 26 : refuse une tâche inexistante.
+[Fact]
+public async Task GetHistoryAsync_refuse_une_tache_inexistante()
+{
+    using var context = new AppDbContext(_options);
+    var service = CreateTaskService(context);
+
+    await Assert.ThrowsAsync<NotFoundException>(
+        () => service.GetHistoryAsync(9999));
+}
 }

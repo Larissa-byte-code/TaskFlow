@@ -63,4 +63,10 @@ public class TasksController : ControllerBase
         var task = await _taskService.ChangeStatusAsync(id, request);
         return Ok(task);
     }
+    [HttpGet("tasks/{id}/history")]
+    public async Task<ActionResult<List<TaskHistoryResponse>>> GetHistory(int id)
+    {
+        var history = await _taskService.GetHistoryAsync(id);
+        return Ok(history);
+    }
 }

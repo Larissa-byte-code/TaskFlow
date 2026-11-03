@@ -230,3 +230,12 @@ PUT {{host}}/api/tasks/999/status
 Content-Type: application/json
 
 { "toStatus": "PriseEnMain" }
+
+### 47. Historique de la tâche 1 (attendu : 200, 8 entrées dans l'ordre, motif sur la 5e)
+GET {{host}}/api/tasks/1/history
+
+### 48. Historique d'une tâche inexistante (attendu : 404)
+GET {{host}}/api/tasks/999/history
+
+### 49. Historique d'une tâche sans changement (attendu : 200, liste vide [])
+GET {{host}}/api/tasks/3/history
