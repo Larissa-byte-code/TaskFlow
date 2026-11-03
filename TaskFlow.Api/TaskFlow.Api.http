@@ -43,3 +43,14 @@ DELETE {{host}}/api/projects/1
 
 ### 7. Relire la liste après l'archivage
 GET {{host}}/api/projects
+//utilisation de GlobalExceptionHandler
+### 8. Projet qui n'existe pas
+GET {{host}}/api/projects/999
+### 9. Créer un projet dans une équipe inexistante
+POST {{host}}/api/projects
+Content-Type: application/json
+
+{
+  "name": "Test équipe inconnue",
+  "teamId": 999
+}

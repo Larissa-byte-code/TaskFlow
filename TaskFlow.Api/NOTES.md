@@ -156,3 +156,25 @@ Le rôle de chaque élément dans TaskFlow
 -Service:    Exécute les opérations.	 Il contient la logique métier et utilise généralement le DbContext pour accéder à la base de données.
 -Contrôleur: Expose le service. Il reçoit les requêtes HTTP, appelle le service et renvoie les réponses HTTP.
 -Exception:  Elle signale une erreur, par exemple un projet introuvable ou une règle métier violée.
+
+-
+
+GlobalExceptionHandler
+
+GlobalExceptionHandler est le filet de sécurité de ton API. Quand une exception remonte et que personne ne la rattrape, c’est lui qui la récupère et la transforme en une réponse HTTP propre.
+
+Le problème qu’il résout
+
+Ton service lève des exceptions pour signaler des cas normaux : NotFoundException quand le projet n’existe pas, BusinessRuleException quand une règle métier n’est pas respectée. Mais ces exceptions ne savent rien du HTTP. Sans filet, ASP.NET ne sait pas quoi en faire et répond 500 avec la trace complète,
+Sans lui, il faudrait un try/catch dans chaque méthode de chaque contrôleur :
+//utilisation de GlobalExceptionHandler
+### 8. Projet qui n'existe pas
+GET {{host}}/api/projects/999
+### 9. Créer un projet dans une équipe inexistante
+POST {{host}}/api/projects
+Content-Type: application/json
+
+{
+  "name": "Test équipe inconnue",
+  "teamId": 999
+}
