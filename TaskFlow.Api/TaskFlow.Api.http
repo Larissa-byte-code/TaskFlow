@@ -107,3 +107,60 @@ Content-Type: application/json
 
 ### 27. Archiver une deuxième fois (attendu : 400)
 DELETE {{host}}/api/tasks/2
+
+### 29. Affecter la tâche 1 à Hery (attendu : 200, status "Affecte", assigneeName "Hery")
+PUT {{host}}/api/tasks/1/assign
+Content-Type: application/json
+
+{
+  "assigneeId": 2
+}
+
+### 30. Réaffecter la même tâche (attendu : 400, "Seule une tâche nouvelle peut être affectée.")
+PUT {{host}}/api/tasks/1/assign
+Content-Type: application/json
+
+{
+  "assigneeId": 2
+}
+
+### 31. Créer une nouvelle tâche dans le projet 2 (note son Id)
+POST {{host}}/api/projects/2/tasks
+Content-Type: application/json
+
+{
+  "title": "Tâche pour tester un développeur hors projet"
+}
+
+### 32. L'affecter à un utilisateur qui n'est pas membre (remplace 3 par l'Id reçu en 31)
+### attendu : 400, "Le développeur désigné n'est pas membre du projet."
+PUT {{host}}/api/tasks/3/assign
+Content-Type: application/json
+
+{
+  "assigneeId": 999
+}
+
+### 33. Affecter la tâche 2, archivée (attendu : 400, "Impossible d'affecter une tâche archivée.")
+PUT {{host}}/api/tasks/2/assign
+Content-Type: application/json
+
+{
+  "assigneeId": 2
+}
+
+### 34. Tâche inexistante (attendu : 404)
+PUT {{host}}/api/tasks/999/assign
+Content-Type: application/json
+
+{
+  "assigneeId": 2
+}
+
+### 35. Identifiant invalide (attendu : 400 de validation sur AssigneeId)
+PUT {{host}}/api/tasks/3/assign
+Content-Type: application/json
+
+{
+  "assigneeId": 0
+}
