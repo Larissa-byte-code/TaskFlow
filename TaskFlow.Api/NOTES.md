@@ -178,3 +178,8 @@ Content-Type: application/json
   "name": "Test équipe inconnue",
   "teamId": 999
 }
+
+-
+Client  ──(CreateTaskRequest)──►  API   : « voici ce que je veux créer »
+Client  ──(UpdateTaskRequest)──►  API   : « voici ce que je veux modifier »
+Client  ◄────(TaskResponse)─────  API   : « voici la tâche, telle qu'elle est enregistrée »

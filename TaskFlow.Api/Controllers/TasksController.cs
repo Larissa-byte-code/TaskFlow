@@ -1,0 +1,33 @@
+using Microsoft.AspNetCore.Mvc;
+using TaskFlow.DTOs;
+using TaskFlow.Services;
+
+namespace TaskFlow.Api.Controllers;
+
+[ApiController]
+[Route("api")]
+public class TasksController : ControllerBase
+{
+    private readonly ITaskService _taskService;
+
+    public TasksController(ITaskService taskService)
+    {
+        _taskService = taskService;
+    }
+
+    [HttpPost("projects/{projectId}/tasks")]
+    public async Task<ActionResult<TaskResponse>> Create(
+        int projectId,
+        CreateTaskRequest request)
+    {
+        var task = await _taskService.CreateAsync(projectId, request);
+        return CreatedAtAction(nameof(GetById), new { id = task.Id }, task);
+    }
+
+    [HttpGet("tasks/{id}")]
+    public async Task<ActionResult<TaskResponse>> GetById(int id)
+    {
+        var task = await _taskService.GetByIdAsync(id);
+        return Ok(task);
+    }
+}

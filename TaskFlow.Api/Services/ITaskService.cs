@@ -1,0 +1,16 @@
+using TaskFlow.DTOs;
+
+namespace TaskFlow.Services;
+
+public interface ITaskService
+{
+    Task<TaskResponse> CreateAsync(int projectId, CreateTaskRequest request);
+
+    Task<List<TaskResponse>> ListByProjectAsync(int projectId);
+
+    Task<TaskResponse> GetByIdAsync(int id);
+
+    Task<TaskResponse> UpdateAsync(int id, UpdateTaskRequest request);
+
+    Task DeleteAsync(int id);
+}
