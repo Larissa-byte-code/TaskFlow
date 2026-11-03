@@ -56,9 +56,9 @@ public class TaskServiceTests : IDisposable
         _connection.Dispose();
     }
 
-    private TaskService CreateTaskService(AppDbContext context)
+    private TaskService CreateTaskService(AppDbContext context, int? userId = null)
     {
-        return new TaskService(context, new TestCurrentUser(_userId));
+        return new TaskService(context, new TestCurrentUser(userId ?? _userId));
     }
 
     private ProjectService CreateProjectService(AppDbContext context)
@@ -81,6 +81,36 @@ public class TaskServiceTests : IDisposable
         return project.Id;
     }
 
+    // Crée un utilisateur développeur et, si demandé, l'ajoute au projet.
+    private async Task<int> AddDeveloperAsync(
+        AppDbContext context,
+        int projectId,
+        bool addToProject = true)
+    {
+        var user = new User
+        {
+            Email = "hery@test.com",
+            DisplayName = "Hery",
+            PasswordHash = "x"
+        };
+
+        context.Users.Add(user);
+        await context.SaveChangesAsync();
+
+        if (addToProject)
+        {
+            context.ProjectMembers.Add(new ProjectMember
+            {
+                ProjectId = projectId,
+                UserId = user.Id,
+                Role = ProjectRole.Developpeur,
+                JoinedAt = DateTime.UtcNow
+            });
+            await context.SaveChangesAsync();
+        }
+
+        return user.Id;
+    }
     // TEST 1 : crée une tâche avec les valeurs par défaut.
     [Fact]
     public async Task CreateAsync_cree_la_tache_avec_les_valeurs_par_defaut()
@@ -255,4 +285,121 @@ public class TaskServiceTests : IDisposable
         await Assert.ThrowsAsync<BusinessRuleException>(
             () => service.ArchiveAsync(created.Id));
     }
+    // TEST 10 : le chef affecte la tâche et l'historique est écrit.
+[Fact]
+public async Task AssignAsync_affecte_la_tache_et_ecrit_l_historique()
+{
+    using var context = new AppDbContext(_options);
+    var service = CreateTaskService(context);
+    var projectId = await CreateProjectAsync(context);
+    var devId = await AddDeveloperAsync(context, projectId);
+
+    var created = await service.CreateAsync(
+        projectId, new CreateTaskRequest { Title = "Préparer la maquette" });
+
+    var assigned = await service.AssignAsync(
+        created.Id, new AssignTaskRequest { AssigneeId = devId });
+
+    Assert.Equal(TaskItemStatus.Affecte, assigned.Status);
+    Assert.Equal(devId, assigned.AssigneeId);
+    Assert.Equal("Hery", assigned.AssigneeName);
+
+    var task = await context.TaskItems
+        .Include(t => t.History)
+        .FirstAsync(t => t.Id == created.Id);
+
+    var entry = Assert.Single(task.History);
+
+    Assert.Equal(TaskItemStatus.Nouvelle, entry.FromStatus);
+    Assert.Equal(TaskItemStatus.Affecte, entry.ToStatus);
+    Assert.Equal(_userId, entry.ChangedById);
+}
+
+// TEST 11 : un développeur ne peut pas affecter une tâche.
+[Fact]
+public async Task AssignAsync_refuse_un_utilisateur_qui_n_est_pas_chef()
+{
+    using var context = new AppDbContext(_options);
+    var chefService = CreateTaskService(context);
+    var projectId = await CreateProjectAsync(context);
+    var devId = await AddDeveloperAsync(context, projectId);
+
+    var created = await chefService.CreateAsync(
+        projectId, new CreateTaskRequest { Title = "Préparer la maquette" });
+
+    // Cette fois, l'utilisateur connecté est le développeur.
+    var devService = CreateTaskService(context, devId);
+
+    await Assert.ThrowsAsync<ForbiddenException>(
+        () => devService.AssignAsync(
+            created.Id, new AssignTaskRequest { AssigneeId = devId }));
+}
+
+        // TEST 12 : refuse un développeur qui n'est pas membre du projet.
+        [Fact]
+        public async Task AssignAsync_refuse_un_developpeur_hors_du_projet()
+        {
+            using var context = new AppDbContext(_options);
+            var service = CreateTaskService(context);
+            var projectId = await CreateProjectAsync(context);
+            var outsiderId = await AddDeveloperAsync(context, projectId, addToProject: false);
+
+            var created = await service.CreateAsync(
+                projectId, new CreateTaskRequest { Title = "Préparer la maquette" });
+
+            await Assert.ThrowsAsync<BusinessRuleException>(
+                () => service.AssignAsync(
+                    created.Id, new AssignTaskRequest { AssigneeId = outsiderId }));
+        }
+
+        // TEST 13 : refuse d'affecter une tâche déjà affectée.
+        [Fact]
+        public async Task AssignAsync_refuse_une_tache_deja_affectee()
+        {
+            using var context = new AppDbContext(_options);
+            var service = CreateTaskService(context);
+            var projectId = await CreateProjectAsync(context);
+            var devId = await AddDeveloperAsync(context, projectId);
+
+            var created = await service.CreateAsync(
+                projectId, new CreateTaskRequest { Title = "Préparer la maquette" });
+
+            await service.AssignAsync(
+                created.Id, new AssignTaskRequest { AssigneeId = devId });
+
+            await Assert.ThrowsAsync<BusinessRuleException>(
+                () => service.AssignAsync(
+                    created.Id, new AssignTaskRequest { AssigneeId = devId }));
+        }
+
+        // TEST 14 : refuse d'affecter une tâche archivée.
+        [Fact]
+        public async Task AssignAsync_refuse_une_tache_archivee()
+        {
+            using var context = new AppDbContext(_options);
+            var service = CreateTaskService(context);
+            var projectId = await CreateProjectAsync(context);
+            var devId = await AddDeveloperAsync(context, projectId);
+
+            var created = await service.CreateAsync(
+                projectId, new CreateTaskRequest { Title = "Préparer la maquette" });
+
+            await service.ArchiveAsync(created.Id);
+
+            await Assert.ThrowsAsync<BusinessRuleException>(
+                () => service.AssignAsync(
+                    created.Id, new AssignTaskRequest { AssigneeId = devId }));
+        }
+
+        // TEST 15 : refuse une tâche inexistante.
+        [Fact]
+        public async Task AssignAsync_refuse_une_tache_inexistante()
+        {
+            using var context = new AppDbContext(_options);
+            var service = CreateTaskService(context);
+
+            await Assert.ThrowsAsync<NotFoundException>(
+                () => service.AssignAsync(
+                    9999, new AssignTaskRequest { AssigneeId = 1 }));
+        }
 }
