@@ -183,3 +183,14 @@ Content-Type: application/json
 Client  ──(CreateTaskRequest)──►  API   : « voici ce que je veux créer »
 Client  ──(UpdateTaskRequest)──►  API   : « voici ce que je veux modifier »
 Client  ◄────(TaskResponse)─────  API   : « voici la tâche, telle qu'elle est enregistrée »
+
+-
+// Add services to the container.
+
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
+//Avant : "status": 0, "priority": 1.
+//Après : "status": "Nouvelle", "priority": "Moyenne".

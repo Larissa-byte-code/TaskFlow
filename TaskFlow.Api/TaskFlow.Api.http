@@ -46,3 +46,18 @@ Content-Type: application/json
 {
   "title": ""
 }
+
+### 18. Créer une deuxième tâche dans le projet 2
+POST {{host}}/api/projects/2/tasks
+Content-Type: application/json
+
+{
+  "title": "Rédiger les textes",
+  "priority": "Haute"
+}
+
+### 19. Lister les tâches du projet 2 (attendu : 2 tâches, la plus récente en premier)
+GET {{host}}/api/projects/2/tasks
+
+### 20. Lister les tâches d'un projet inexistant (attendu : 404)
+GET {{host}}/api/projects/999/tasks

@@ -92,9 +92,30 @@ public class TaskService : ITaskService
         return MapToResponse(task);
     }
 
-    // Bouchons : on les écrira aux prochaines étapes.
-    public Task<List<TaskResponse>> ListByProjectAsync(int projectId)
-        => throw new NotImplementedException();
+    
+   // 3. Liste les tâches d'un projet.
+        public async Task<List<TaskResponse>> ListByProjectAsync(int projectId)
+        {
+            bool projectExists = await _db.Projects
+                .AnyAsync(p => p.Id == projectId);
+
+            if (!projectExists)
+            {
+                throw new NotFoundException("Projet introuvable.");
+            }
+
+            var tasks = await _db.TaskItems
+                .AsNoTracking()
+                .Include(t => t.CreatedBy)
+                .Include(t => t.Assignee)
+                .Where(t => t.ProjectId == projectId)
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync();
+
+            return tasks
+                .Select(task => MapToResponse(task))
+                .ToList();
+        }
 
     public Task<TaskResponse> UpdateAsync(int id, UpdateTaskRequest request)
         => throw new NotImplementedException();
