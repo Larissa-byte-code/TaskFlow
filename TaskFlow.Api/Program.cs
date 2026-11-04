@@ -23,6 +23,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddScoped<ICurrentUser, FakeCurrentUser>();
 builder.Services.AddScoped<IProjectService, ProjectService>();
 builder.Services.AddScoped<ITaskService, TaskService>();
+builder.Services.AddScoped<ICommentService, CommentService>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 var app = builder.Build();

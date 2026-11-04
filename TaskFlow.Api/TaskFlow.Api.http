@@ -239,3 +239,44 @@ GET {{host}}/api/tasks/999/history
 
 ### 49. Historique d'une tâche sans changement (attendu : 200, liste vide [])
 GET {{host}}/api/tasks/3/history
+### 50. Le chef lance un commentaire sur la tâche 1 (attendu : 201)
+POST {{host}}/api/tasks/1/comments
+Content-Type: application/json
+
+{ "content": "Pense à utiliser le bleu de la charte pour le bouton." }
+
+### 51. Le chef répond au commentaire 1 (attendu : 201, parentCommentId à 1)
+POST {{host}}/api/tasks/1/comments
+Content-Type: application/json
+
+{ "content": "Le bleu exact est en page 3 de la charte.", "parentCommentId": 1 }
+
+### 52. Répondre à un commentaire qui n'existe pas (attendu : 404)
+POST {{host}}/api/tasks/1/comments
+Content-Type: application/json
+
+{ "content": "Réponse dans le vide", "parentCommentId": 999 }
+
+### 53. Texte vide (attendu : 400 de validation)
+POST {{host}}/api/tasks/1/comments
+Content-Type: application/json
+
+{ "content": "" }
+
+### 54. Commenter la tâche 2, archivée (attendu : 400)
+POST {{host}}/api/tasks/2/comments
+Content-Type: application/json
+
+{ "content": "Test sur une tâche archivée" }
+
+### 55. Commenter une tâche inexistante (attendu : 404)
+POST {{host}}/api/tasks/999/comments
+Content-Type: application/json
+
+{ "content": "Test" }
+
+### 56. Lire les commentaires de la tâche 1 (attendu : 200, 2 commentaires dans l'ordre)
+GET {{host}}/api/tasks/1/comments
+
+### 57. Lire les commentaires d'une tâche inexistante (attendu : 404)
+GET {{host}}/api/tasks/999/comments
