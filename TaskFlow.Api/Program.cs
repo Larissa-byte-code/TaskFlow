@@ -27,6 +27,7 @@ builder.Services.AddScoped<ICommentService, CommentService>();
 builder.Services.AddScoped<INotifier, Notifier>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddProblemDetails();
 var app = builder.Build();
 app.UseExceptionHandler();

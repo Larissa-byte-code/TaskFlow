@@ -280,3 +280,110 @@ GET {{host}}/api/tasks/1/comments
 
 ### 57. Lire les commentaires d'une tâche inexistante (attendu : 404)
 GET {{host}}/api/tasks/999/comments
+### 58. Rasoa crée une tâche (attendu : 201, id 4)
+POST {{host}}/api/projects/2/tasks
+Content-Type: application/json
+
+{ "title": "Intégrer le formulaire de contact", "priority": "Haute" }
+
+### 59. Rasoa l'affecte à Hery (attendu : 200)
+PUT {{host}}/api/tasks/4/assign
+Content-Type: application/json
+
+{ "assigneeId": 2 }
+
+### 60. Hery regarde sa pastille rouge (attendu : 200, {"count": 1})
+GET {{host}}/api/notifications/unread-count
+X-User-Id: 2
+
+### 61. Hery lit ses notifications (attendu : 200, 1 notification "TacheAffectee")
+GET {{host}}/api/notifications
+X-User-Id: 2
+
+### 62. Rasoa lit les siennes (attendu : 200, [])
+GET {{host}}/api/notifications
+
+### 63. Hery marque la notification 1 comme lue (attendu : 204)
+PUT {{host}}/api/notifications/1/read
+X-User-Id: 2
+
+### 64. Hery revérifie sa pastille (attendu : {"count": 0})
+GET {{host}}/api/notifications/unread-count
+X-User-Id: 2
+
+### 65. Rasoa essaie de marquer la notification de Hery (attendu : 404)
+PUT {{host}}/api/notifications/1/read
+
+### 66. Hery essaie d'affecter une tâche (attendu : 403)
+PUT {{host}}/api/tasks/4/assign
+X-User-Id: 2
+Content-Type: application/json
+
+{ "assigneeId": 2 }
+
+### 67. Hery essaie de lancer un commentaire (attendu : 403)
+POST {{host}}/api/tasks/4/comments
+X-User-Id: 2
+Content-Type: application/json
+
+{ "content": "Je lance un sujet." }
+
+### 68. Rasoa commente la tâche 4 (attendu : 201, id 3)
+POST {{host}}/api/tasks/4/comments
+Content-Type: application/json
+
+{ "content": "Pense à valider les champs obligatoires." }
+
+### 69. Hery répond au commentaire 3 (attendu : 201, auteur Hery)
+POST {{host}}/api/tasks/4/comments
+X-User-Id: 2
+Content-Type: application/json
+
+{ "content": "D'accord, je m'en occupe.", "parentCommentId": 3 }
+
+### 70. Hery prend la tâche en main (attendu : 200)
+PUT {{host}}/api/tasks/4/status
+X-User-Id: 2
+Content-Type: application/json
+
+{ "toStatus": "PriseEnMain" }
+
+### 71. Hery la passe en test (attendu : 200)
+PUT {{host}}/api/tasks/4/status
+X-User-Id: 2
+Content-Type: application/json
+
+{ "toStatus": "TestEnCours" }
+
+### 72. Hery la termine (attendu : 200)
+PUT {{host}}/api/tasks/4/status
+X-User-Id: 2
+Content-Type: application/json
+
+{ "toStatus": "Termine" }
+
+### 73. Hery essaie de la livrer (attendu : 403, réservé au chef)
+PUT {{host}}/api/tasks/4/status
+X-User-Id: 2
+Content-Type: application/json
+
+{ "toStatus": "Livre" }
+
+### 74. Rasoa la renvoie avec un motif (attendu : 200)
+PUT {{host}}/api/tasks/4/status
+Content-Type: application/json
+
+{ "toStatus": "PriseEnMain", "reason": "Le champ e-mail accepte du texte invalide" }
+
+### 75. Rasoa vérifie sa pastille (attendu : {"count": 4})
+GET {{host}}/api/notifications/unread-count
+
+### 76. Hery liste ses non lues (attendu : 2 : un NouveauCommentaire et un TacheRenvoyee avec le motif)
+GET {{host}}/api/notifications?unreadOnly=true
+X-User-Id: 2
+
+### 77. Rasoa marque tout comme lu (attendu : 204)
+PUT {{host}}/api/notifications/read-all
+
+### 78. Rasoa revérifie sa pastille (attendu : {"count": 0})
+GET {{host}}/api/notifications/unread-count
