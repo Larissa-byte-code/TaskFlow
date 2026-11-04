@@ -10,11 +10,22 @@ public class CommentService : ICommentService
 {
     private readonly AppDbContext _db;
     private readonly ICurrentUser _currentUser;
+    private readonly INotifier _notifier;
 
-    public CommentService(AppDbContext db, ICurrentUser currentUser)
+    public CommentService(AppDbContext db, ICurrentUser currentUser, INotifier notifier)
     {
         _db = db;
         _currentUser = currentUser;
+        _notifier = notifier;
+    }
+
+    // Nom affiché de l'utilisateur connecté, pour écrire les messages de notification.
+    private async Task<string> GetCurrentUserNameAsync()
+    {
+        return await _db.Users
+            .Where(u => u.Id == _currentUser.UserId)
+            .Select(u => u.DisplayName)
+            .FirstAsync();
     }
 
     // Transforme une requête sur des Comment en requête sur des CommentResponse.
@@ -105,6 +116,20 @@ public class CommentService : ICommentService
         };
 
         _db.Comments.Add(comment);
+
+        // Les autres participants de la tâche sont prévenus.
+        var actorName = await GetCurrentUserNameAsync();
+        var action = request.ParentCommentId is null
+            ? "a commenté"
+            : "a répondu sur";
+
+        await _notifier.NotifyParticipantsAsync(
+            task,
+            _currentUser.UserId,
+            NotificationType.NouveauCommentaire,
+            $"{actorName} {action} la tâche « {task.Title} ».");
+
+        // Un seul enregistrement : le commentaire et les notifications.
         await _db.SaveChangesAsync();
 
         return await ToResponses(

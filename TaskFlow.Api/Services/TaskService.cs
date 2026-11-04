@@ -10,11 +10,13 @@ public class TaskService : ITaskService
 {
     private readonly AppDbContext _db;
     private readonly ICurrentUser _currentUser;
+    private readonly INotifier _notifier;
 
-    public TaskService(AppDbContext db, ICurrentUser currentUser)
+    public TaskService(AppDbContext db, ICurrentUser currentUser, INotifier notifier)
     {
         _db = db;
         _currentUser = currentUser;
+        _notifier = notifier;
     }
 
     // Transitions autorisées : (statut de départ, statut d'arrivée) -> réservé au chef ?
@@ -28,6 +30,15 @@ public class TaskService : ITaskService
         [(TaskItemStatus.Termine, TaskItemStatus.PriseEnMain)] = true,
         [(TaskItemStatus.Termine, TaskItemStatus.Livre)] = true,
     };
+
+    // Nom affiché de l'utilisateur connecté, pour écrire les messages de notification.
+    private async Task<string> GetCurrentUserNameAsync()
+    {
+        return await _db.Users
+            .Where(u => u.Id == _currentUser.UserId)
+            .Select(u => u.DisplayName)
+            .FirstAsync();
+    }
 
     // Convertit une entité TaskItem en DTO TaskResponse.
     private TaskResponse MapToResponse(TaskItem task)
@@ -254,7 +265,19 @@ public class TaskService : ITaskService
             ChangedAt = now
         });
 
-        // Un seul enregistrement : la tâche et son historique sont écrits ensemble.
+        // Le développeur désigné est prévenu (sauf si le chef s'est affecté la tâche).
+        if (request.AssigneeId != _currentUser.UserId)
+        {
+            var actorName = await GetCurrentUserNameAsync();
+
+            _notifier.Notify(
+                request.AssigneeId,
+                task.Id,
+                NotificationType.TacheAffectee,
+                $"{actorName} vous a affecté la tâche « {task.Title} ».");
+        }
+
+        // Un seul enregistrement : la tâche, son historique et la notification.
         await _db.SaveChangesAsync();
 
         return await GetByIdAsync(task.Id);
@@ -324,6 +347,9 @@ public class TaskService : ITaskService
 
         var from = task.Status;
         var now = DateTime.UtcNow;
+        var reason = string.IsNullOrWhiteSpace(request.Reason)
+            ? null
+            : request.Reason.Trim();
 
         task.Status = request.ToStatus;
         task.UpdatedAt = now;
@@ -333,16 +359,36 @@ public class TaskService : ITaskService
             ChangedById = _currentUser.UserId,
             FromStatus = from,
             ToStatus = request.ToStatus,
-            Reason = string.IsNullOrWhiteSpace(request.Reason)
-                ? null
-                : request.Reason.Trim(),
+            Reason = reason,
             ChangedAt = now
         });
 
+        // Les autres participants de la tâche sont prévenus.
+        var actorName = await GetCurrentUserNameAsync();
+
+        if (isReturn)
+        {
+            await _notifier.NotifyParticipantsAsync(
+                task,
+                _currentUser.UserId,
+                NotificationType.TacheRenvoyee,
+                $"{actorName} a renvoyé la tâche « {task.Title} » : {reason}");
+        }
+        else
+        {
+            await _notifier.NotifyParticipantsAsync(
+                task,
+                _currentUser.UserId,
+                NotificationType.StatutModifie,
+                $"{actorName} a fait passer la tâche « {task.Title} » de {from} à {request.ToStatus}.");
+        }
+
+        // Un seul enregistrement : le statut, l'historique et les notifications.
         await _db.SaveChangesAsync();
 
         return await GetByIdAsync(task.Id);
     }
+
     // 8. Renvoie l'historique d'une tâche (réservé aux membres du projet).
     public async Task<List<TaskHistoryResponse>> GetHistoryAsync(int id)
     {

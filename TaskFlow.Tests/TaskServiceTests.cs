@@ -57,9 +57,12 @@ public class TaskServiceTests : IDisposable
     }
 
     private TaskService CreateTaskService(AppDbContext context, int? userId = null)
-    {
-        return new TaskService(context, new TestCurrentUser(userId ?? _userId));
-    }
+        {
+            return new TaskService(
+                context,
+                new TestCurrentUser(userId ?? _userId),
+                new Notifier(context));
+        }
 
     private ProjectService CreateProjectService(AppDbContext context)
     {

@@ -59,14 +59,20 @@ public class CommentServiceTests : IDisposable
     // ---------- AIDES ----------
 
     private CommentService CreateCommentService(AppDbContext context, int? userId = null)
-    {
-        return new CommentService(context, new TestCurrentUser(userId ?? _userId));
-    }
+        {
+            return new CommentService(
+                context,
+                new TestCurrentUser(userId ?? _userId),
+                new Notifier(context));
+        }
 
-    private TaskService CreateTaskService(AppDbContext context)
-    {
-        return new TaskService(context, new TestCurrentUser(_userId));
-    }
+        private TaskService CreateTaskService(AppDbContext context)
+        {
+            return new TaskService(
+                context,
+                new TestCurrentUser(_userId),
+                new Notifier(context));
+        }
 
     private ProjectService CreateProjectService(AppDbContext context)
     {
