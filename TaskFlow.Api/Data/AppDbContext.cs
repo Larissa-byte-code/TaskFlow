@@ -18,6 +18,7 @@ namespace TaskFlow.Data
         public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
         public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
         public DbSet<TaskHistory> TaskHistories => Set<TaskHistory>();
+        public DbSet<Comment> Comments => Set<Comment>();
 
         // ---------- LES RÈGLES QUE LES PROPRIÉTÉS NE PEUVENT PAS EXPRIMER ----------
         // Comment lire un bloc de relation :
@@ -27,7 +28,8 @@ namespace TaskFlow.Data
         //   OnDelete(..)      "que se passe-t-il si on supprime l'élément de l'autre côté ?"
         //                      Restrict = la suppression est REFUSÉE tant qu'il reste des lignes liées
         // Non écrits ici (reconnus automatiquement, suppression en cascade par défaut) :
-        //   TeamMember -> Team, ProjectMember -> Project, TaskItem -> Project, TaskHistory -> TaskItem
+        //   TeamMember -> Team, ProjectMember -> Project, TaskItem -> Project, TaskHistory -> TaskItem,
+        //   Comment -> TaskItem
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             // ===== TÂCHES =====
@@ -59,6 +61,28 @@ namespace TaskFlow.Data
                 .HasOne(th => th.ChangedBy)
                 .WithMany()
                 .HasForeignKey(th => th.ChangedById)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // ===== COMMENTAIRES =====
+
+            // 12. Commentaire -> auteur.
+            //     Un commentaire a UN auteur ; User n'a pas de liste de commentaires, donc WithMany() reste vide.
+            //     Restrict : on ne peut pas supprimer un utilisateur qui a écrit des commentaires.
+            //     Sans cette ligne, SQL Server refuserait la base (plusieurs chemins de suppression en cascade).
+            modelBuilder.Entity<Comment>()
+                .HasOne(c => c.Author)
+                .WithMany()
+                .HasForeignKey(c => c.AuthorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // 13. Commentaire -> commentaire parent (la réponse pointe vers le message auquel elle répond).
+            //     Un commentaire a UN parent, facultatif (vide pour un commentaire de départ) ;
+            //     un commentaire a PLUSIEURS réponses (Replies).
+            //     Restrict : on ne peut pas supprimer un commentaire qui a encore des réponses.
+            modelBuilder.Entity<Comment>()
+                .HasOne(c => c.ParentComment)
+                .WithMany(c => c.Replies)
+                .HasForeignKey(c => c.ParentCommentId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             // ===== UTILISATEURS =====
