@@ -19,6 +19,7 @@ namespace TaskFlow.Data
         public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
         public DbSet<TaskHistory> TaskHistories => Set<TaskHistory>();
         public DbSet<Comment> Comments => Set<Comment>();
+        public DbSet<Notification> Notifications => Set<Notification>();
 
         // ---------- LES RÈGLES QUE LES PROPRIÉTÉS NE PEUVENT PAS EXPRIMER ----------
         // Comment lire un bloc de relation :
@@ -84,6 +85,22 @@ namespace TaskFlow.Data
                 .WithMany(c => c.Replies)
                 .HasForeignKey(c => c.ParentCommentId)
                 .OnDelete(DeleteBehavior.Restrict);
+                        // ===== NOTIFICATIONS =====
+
+            // 14. Notification -> destinataire.
+            //     Une notification a UN destinataire ; User n'a pas de liste de notifications, donc WithMany() reste vide.
+            //     Restrict : on ne peut pas supprimer un utilisateur qui a encore des notifications.
+            modelBuilder.Entity<Notification>()
+                .HasOne(n => n.Recipient)
+                .WithMany()
+                .HasForeignKey(n => n.RecipientId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // 15. Index sur (destinataire, lu ou non).
+            //     La question la plus fréquente sera « combien de notifications non lues pour cette personne ? » :
+            //     cet index permet à SQL Server d'y répondre sans parcourir toute la table.
+            modelBuilder.Entity<Notification>()
+                .HasIndex(n => new { n.RecipientId, n.IsRead });
 
             // ===== UTILISATEURS =====
 
