@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
 using TaskFlow.DTOs;
 using TaskFlow.Services;
+using Microsoft.AspNetCore.Authorization;
 
 namespace TaskFlow.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
+[AllowAnonymous]
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;

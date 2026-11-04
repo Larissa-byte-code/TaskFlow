@@ -451,3 +451,53 @@ POST {{host}}/api/auth/login
 Content-Type: application/json
 
 { "email": "rasoa@test.com", "password": "mauvais" }
+### 90. Sans jeton (attendu : 401, corps vide)
+GET {{host}}/api/projects
+
+### 91. Jeton falsifié (attendu : 401)
+GET {{host}}/api/projects
+Authorization: Bearer abc.def.ghi
+
+### 92. Connexion de Rasoa (à envoyer en premier, avant les suivantes)
+# @name loginRasoa
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "rasoa@test.com", "password": "MotDePasse123" }
+
+### 93. Connexion de Hery
+# @name loginHery
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "hery@test.com", "password": "MotDePasse123" }
+
+### 94. Connexion de Nadia (compte sans projet)
+# @name loginNadia
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "nadia@test.com", "password": "MotDePasse123" }
+
+### 95. Rasoa liste les projets (attendu : 200)
+GET {{host}}/api/projects
+Authorization: Bearer {{loginRasoa.response.body.$.token}}
+
+### 96. Hery lit SES notifications (attendu : 200, celles de l'utilisateur 2)
+GET {{host}}/api/notifications
+Authorization: Bearer {{loginHery.response.body.$.token}}
+
+### 97. Hery essaie d'affecter une tâche (attendu : 403)
+PUT {{host}}/api/tasks/4/assign
+Authorization: Bearer {{loginHery.response.body.$.token}}
+Content-Type: application/json
+
+{ "assigneeId": 2 }
+
+### 98. Nadia, qui n'est pas membre du projet, lit l'historique (attendu : 403)
+GET {{host}}/api/tasks/4/history
+Authorization: Bearer {{loginNadia.response.body.$.token}}
+
+### 99. Rasoa lit l'historique de la même tâche (attendu : 200)
+GET {{host}}/api/tasks/4/history
+Authorization: Bearer {{loginRasoa.response.body.$.token}}
