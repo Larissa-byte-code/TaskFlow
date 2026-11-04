@@ -11,16 +11,31 @@ public class AuthService : IAuthService
 {
     private readonly AppDbContext _db;
     private readonly IPasswordHasher<User> _hasher;
+    private readonly ITokenService _tokenService;
 
-    public AuthService(AppDbContext db, IPasswordHasher<User> hasher)
+    public AuthService(
+        AppDbContext db,
+        IPasswordHasher<User> hasher,
+        ITokenService tokenService)
     {
         _db = db;
         _hasher = hasher;
+        _tokenService = tokenService;
     }
 
     private static string NormalizeEmail(string email)
     {
         return email.Trim().ToLowerInvariant();
+    }
+
+    private static UserResponse ToResponse(User user)
+    {
+        return new UserResponse
+        {
+            Id = user.Id,
+            Email = user.Email,
+            DisplayName = user.DisplayName
+        };
     }
 
     // 1. Crée un compte.
@@ -49,16 +64,11 @@ public class AuthService : IAuthService
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
 
-        return new UserResponse
-        {
-            Id = user.Id,
-            Email = user.Email,
-            DisplayName = user.DisplayName
-        };
+        return ToResponse(user);
     }
 
-    // 2. Vérifie un e-mail et un mot de passe.
-    public async Task<UserResponse> LoginAsync(LoginRequest request)
+    // 2. Vérifie un e-mail et un mot de passe, puis délivre un jeton.
+    public async Task<LoginResponse> LoginAsync(LoginRequest request)
     {
         var email = NormalizeEmail(request.Email);
 
@@ -80,7 +90,7 @@ public class AuthService : IAuthService
         }
         catch (FormatException)
         {
-            // Empreinte invalide (par exemple le « x » des comptes de test).
+            // Empreinte invalide (anciens comptes de test).
             result = PasswordVerificationResult.Failed;
         }
 
@@ -89,11 +99,13 @@ public class AuthService : IAuthService
             throw new UnauthorizedException("E-mail ou mot de passe incorrect.");
         }
 
-        return new UserResponse
+        var (token, expiresAt) = _tokenService.CreateToken(user);
+
+        return new LoginResponse
         {
-            Id = user.Id,
-            Email = user.Email,
-            DisplayName = user.DisplayName
+            Token = token,
+            ExpiresAt = expiresAt,
+            User = ToResponse(user)
         };
     }
 }

@@ -428,3 +428,26 @@ POST {{host}}/api/auth/login
 Content-Type: application/json
 
 { "email": "rasoa@test.com", "password": "n'importe quoi" }
+### 86. Connexion de Nadia (attendu : 200, avec "token", "expiresAt" et "user")
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "nadia@test.com", "password": "MotDePasse123" }
+
+### 87. Connexion de Rasoa avec le même mot de passe (attendu : 200, user.id = 1)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "rasoa@test.com", "password": "MotDePasse123" }
+
+### 88. Connexion de Hery (attendu : 200, user.id = 2)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "hery@test.com", "password": "MotDePasse123" }
+
+### 89. Mauvais mot de passe (attendu : 401)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "rasoa@test.com", "password": "mauvais" }
