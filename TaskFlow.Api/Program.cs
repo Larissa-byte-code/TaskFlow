@@ -3,7 +3,8 @@ using TaskFlow.Data;
 using TaskFlow.Exceptions;
 using TaskFlow.Services;
 using System.Text.Json.Serialization;
-
+using Microsoft.AspNetCore.Identity; 
+using TaskFlow.Entities;
 var builder = WebApplication.CreateBuilder(args);
 
 // Connexion SqlServer SSMS
@@ -26,6 +27,8 @@ builder.Services.AddScoped<ITaskService, TaskService>();
 builder.Services.AddScoped<ICommentService, CommentService>();
 builder.Services.AddScoped<INotifier, Notifier>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddProblemDetails();

@@ -387,3 +387,44 @@ PUT {{host}}/api/notifications/read-all
 
 ### 78. Rasoa revérifie sa pastille (attendu : {"count": 0})
 GET {{host}}/api/notifications/unread-count
+### 79. Créer un compte (attendu : 201, sans mot de passe dans la réponse)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{ "email": "Nadia@Test.com", "displayName": "Nadia", "password": "MotDePasse123" }
+
+### 80. Même adresse (attendu : 409)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{ "email": "nadia@test.com", "displayName": "Autre Nadia", "password": "MotDePasse123" }
+
+### 81. Mot de passe trop court (attendu : 400 de validation)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{ "email": "court@test.com", "displayName": "Court", "password": "abc" }
+
+### 82. Connexion correcte (attendu : 200, e-mail en minuscules)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "NADIA@test.com", "password": "MotDePasse123" }
+
+### 83. Mauvais mot de passe (attendu : 401)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "nadia@test.com", "password": "mauvais" }
+
+### 84. E-mail inconnu (attendu : 401, même message que la 83)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "inconnu@test.com", "password": "MotDePasse123" }
+
+### 85. Compte de test avec empreinte bidon (attendu : 401, et pas 500)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "rasoa@test.com", "password": "n'importe quoi" }

@@ -22,6 +22,8 @@ public class GlobalExceptionHandler : IExceptionHandler
             NotFoundException => (StatusCodes.Status404NotFound, "Ressource introuvable"),
             BusinessRuleException => (StatusCodes.Status400BadRequest, "Règle métier non respectée"),
             ForbiddenException => (StatusCodes.Status403Forbidden, "Accès refusé"),
+            UnauthorizedException => (StatusCodes.Status401Unauthorized, "Authentification échouée"),   // <- NOUVELLE
+            ConflictException => (StatusCodes.Status409Conflict, "Conflit"),                              // <- NOUVELLE
             _ => (StatusCodes.Status500InternalServerError, "Erreur interne du serveur")
         };
 
