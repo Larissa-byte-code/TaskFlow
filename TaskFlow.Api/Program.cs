@@ -72,6 +72,7 @@ builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddScoped<IProjectService, ProjectService>();
 builder.Services.AddScoped<ITaskService, TaskService>();
 builder.Services.AddScoped<ICommentService, CommentService>();
+builder.Services.AddScoped<ITeamService, TeamService>();
 builder.Services.AddScoped<INotifier, Notifier>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 
