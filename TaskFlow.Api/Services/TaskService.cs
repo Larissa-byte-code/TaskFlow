@@ -31,6 +31,23 @@ public class TaskService : ITaskService
         [(TaskItemStatus.Termine, TaskItemStatus.Livre)] = true,
     };
 
+    // L'utilisateur connecté fait-il partie de ce projet ?
+    private Task<bool> IsMemberAsync(int projectId)
+    {
+        return _db.ProjectMembers.AnyAsync(m =>
+            m.ProjectId == projectId &&
+            m.UserId == _currentUser.UserId);
+    }
+
+    // L'utilisateur connecté est-il chef de ce projet ?
+    private Task<bool> IsChefAsync(int projectId)
+    {
+        return _db.ProjectMembers.AnyAsync(m =>
+            m.ProjectId == projectId &&
+            m.UserId == _currentUser.UserId &&
+            m.Role == ProjectRole.ChefDeProjet);
+    }
+
     // Nom affiché de l'utilisateur connecté, pour écrire les messages de notification.
     private async Task<string> GetCurrentUserNameAsync()
     {
@@ -61,7 +78,7 @@ public class TaskService : ITaskService
         };
     }
 
-    // 1. Crée une tâche dans un projet.
+    // 1. Crée une tâche dans un projet (réservé au chef de projet).
     public async Task<TaskResponse> CreateAsync(
         int projectId,
         CreateTaskRequest request)
@@ -73,6 +90,12 @@ public class TaskService : ITaskService
         if (project is null)
         {
             throw new NotFoundException("Projet introuvable.");
+        }
+
+        if (!await IsChefAsync(projectId))
+        {
+            throw new ForbiddenException(
+                "Seul le chef de projet peut créer une tâche.");
         }
 
         if (project.IsArchived)
@@ -99,7 +122,7 @@ public class TaskService : ITaskService
         return await GetByIdAsync(task.Id);
     }
 
-    // 2. Recherche une tâche par son identifiant.
+    // 2. Recherche une tâche par son identifiant (réservé aux membres du projet).
     public async Task<TaskResponse> GetByIdAsync(int id)
     {
         var task = await _db.TaskItems
@@ -113,10 +136,16 @@ public class TaskService : ITaskService
             throw new NotFoundException("Tâche introuvable.");
         }
 
+        if (!await IsMemberAsync(task.ProjectId))
+        {
+            throw new ForbiddenException(
+                "Seuls les membres du projet peuvent consulter cette tâche.");
+        }
+
         return MapToResponse(task);
     }
 
-    // 3. Liste les tâches d'un projet.
+    // 3. Liste les tâches d'un projet (réservé aux membres du projet).
     public async Task<List<TaskResponse>> ListByProjectAsync(int projectId)
     {
         bool projectExists = await _db.Projects
@@ -125,6 +154,12 @@ public class TaskService : ITaskService
         if (!projectExists)
         {
             throw new NotFoundException("Projet introuvable.");
+        }
+
+        if (!await IsMemberAsync(projectId))
+        {
+            throw new ForbiddenException(
+                "Seuls les membres du projet peuvent consulter ses tâches.");
         }
 
         var tasks = await _db.TaskItems
@@ -140,7 +175,7 @@ public class TaskService : ITaskService
             .ToList();
     }
 
-    // 4. Modifie une tâche existante.
+    // 4. Modifie une tâche existante (réservé au chef de projet).
     public async Task<TaskResponse> UpdateAsync(int id, UpdateTaskRequest request)
     {
         var task = await _db.TaskItems
@@ -150,6 +185,12 @@ public class TaskService : ITaskService
         if (task is null)
         {
             throw new NotFoundException("Tâche introuvable.");
+        }
+
+        if (!await IsChefAsync(task.ProjectId))
+        {
+            throw new ForbiddenException(
+                "Seul le chef de projet peut modifier une tâche.");
         }
 
         if (task.Project.IsArchived)
@@ -175,7 +216,7 @@ public class TaskService : ITaskService
         return await GetByIdAsync(task.Id);
     }
 
-    // 5. Archive une tâche existante.
+    // 5. Archive une tâche existante (réservé au chef de projet).
     public async Task ArchiveAsync(int id)
     {
         var task = await _db.TaskItems
@@ -184,6 +225,12 @@ public class TaskService : ITaskService
         if (task is null)
         {
             throw new NotFoundException("Tâche introuvable.");
+        }
+
+        if (!await IsChefAsync(task.ProjectId))
+        {
+            throw new ForbiddenException(
+                "Seul le chef de projet peut archiver une tâche.");
         }
 
         if (task.IsArchived)
@@ -210,12 +257,7 @@ public class TaskService : ITaskService
         }
 
         // Seul le chef de ce projet peut affecter une tâche.
-        bool isChef = await _db.ProjectMembers.AnyAsync(m =>
-            m.ProjectId == task.ProjectId &&
-            m.UserId == _currentUser.UserId &&
-            m.Role == ProjectRole.ChefDeProjet);
-
-        if (!isChef)
+        if (!await IsChefAsync(task.ProjectId))
         {
             throw new ForbiddenException(
                 "Seul le chef de projet peut affecter une tâche.");
@@ -295,11 +337,7 @@ public class TaskService : ITaskService
             throw new NotFoundException("Tâche introuvable.");
         }
 
-        bool isChef = await _db.ProjectMembers.AnyAsync(m =>
-            m.ProjectId == task.ProjectId &&
-            m.UserId == _currentUser.UserId &&
-            m.Role == ProjectRole.ChefDeProjet);
-
+        bool isChef = await IsChefAsync(task.ProjectId);
         bool isAssignee = task.AssigneeId == _currentUser.UserId;
 
         // Ni chef, ni développeur désigné : aucun droit sur cette tâche.
@@ -401,11 +439,7 @@ public class TaskService : ITaskService
             throw new NotFoundException("Tâche introuvable.");
         }
 
-        bool isMember = await _db.ProjectMembers.AnyAsync(m =>
-            m.ProjectId == task.ProjectId &&
-            m.UserId == _currentUser.UserId);
-
-        if (!isMember)
+        if (!await IsMemberAsync(task.ProjectId))
         {
             throw new ForbiddenException(
                 "Seuls les membres du projet peuvent consulter l'historique.");

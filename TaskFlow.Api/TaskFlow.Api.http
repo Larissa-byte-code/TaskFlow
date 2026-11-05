@@ -511,3 +511,50 @@ Authorization: Bearer {{loginNadia.response.body.$.token}}
 Content-Type: application/json
 
 { "name": "Projet pour les tâches" }
+### 109. Hery crée une tâche (attendu : 403)
+POST {{host}}/api/projects/2/tasks
+Authorization: Bearer {{loginHery.response.body.$.token}}
+Content-Type: application/json
+
+{ "title": "Tâche interdite" }
+
+### 110. Nadia crée une tâche (attendu : 403)
+POST {{host}}/api/projects/2/tasks
+Authorization: Bearer {{loginNadia.response.body.$.token}}
+Content-Type: application/json
+
+{ "title": "Tâche interdite" }
+
+### 111. Rasoa crée une tâche (attendu : 201)
+POST {{host}}/api/projects/2/tasks
+Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Content-Type: application/json
+
+{ "title": "Rédiger la documentation", "priority": "Faible" }
+
+### 112. Hery modifie la tâche 4, qui lui est affectée (attendu : 403)
+PUT {{host}}/api/tasks/4
+Authorization: Bearer {{loginHery.response.body.$.token}}
+Content-Type: application/json
+
+{ "title": "Titre modifié", "priority": "Faible" }
+
+### 113. Hery archive la tâche 4 (attendu : 403)
+DELETE {{host}}/api/tasks/4
+Authorization: Bearer {{loginHery.response.body.$.token}}
+
+### 114. Nadia lit la tâche 4 (attendu : 403)
+GET {{host}}/api/tasks/4
+Authorization: Bearer {{loginNadia.response.body.$.token}}
+
+### 115. Nadia liste les tâches du projet 2 (attendu : 403)
+GET {{host}}/api/projects/2/tasks
+Authorization: Bearer {{loginNadia.response.body.$.token}}
+
+### 116. Hery lit la tâche 4 (attendu : 200)
+GET {{host}}/api/tasks/4
+Authorization: Bearer {{loginHery.response.body.$.token}}
+
+### 117. Hery liste les tâches du projet 2 (attendu : 200)
+GET {{host}}/api/projects/2/tasks
+Authorization: Bearer {{loginHery.response.body.$.token}}
