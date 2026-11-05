@@ -47,6 +47,16 @@ public class CommentServiceTests : IDisposable
         context.Teams.Add(team);
         context.SaveChanges();
 
+        // Rasoa est responsable de l'équipe
+        context.TeamMembers.Add(new TeamMember
+        {
+            TeamId = team.Id,
+            UserId = user.Id,
+            Role = TeamRole.Responsable,
+            JoinedAt = DateTime.UtcNow
+        });
+        context.SaveChanges();
+
         _userId = user.Id;
         _teamId = team.Id;
     }

@@ -1,4 +1,3 @@
-
 using Microsoft.EntityFrameworkCore;
 using TaskFlow.Data;
 using TaskFlow.DTOs;
@@ -30,6 +29,23 @@ public class ProjectService : IProjectService
         }
     }
 
+    // L'utilisateur connecté fait-il partie de ce projet ?
+    private Task<bool> IsMemberAsync(int projectId)
+    {
+        return _db.ProjectMembers.AnyAsync(m =>
+            m.ProjectId == projectId &&
+            m.UserId == _currentUser.UserId);
+    }
+
+    // L'utilisateur connecté est-il chef de ce projet ?
+    private Task<bool> IsChefAsync(int projectId)
+    {
+        return _db.ProjectMembers.AnyAsync(m =>
+            m.ProjectId == projectId &&
+            m.UserId == _currentUser.UserId &&
+            m.Role == ProjectRole.ChefDeProjet);
+    }
+
     // Convertit une entité Project en DTO ProjectResponse.
     // Le DTO contient les informations à renvoyer au client.
     private ProjectResponse MapToResponse(Project project)
@@ -49,7 +65,7 @@ public class ProjectService : IProjectService
         };
     }
 
-    // 1. Crée un nouveau projet.
+    // 1. Crée un nouveau projet (réservé à un responsable de l'équipe).
     public async Task<ProjectResponse> CreateAsync(
         CreateProjectRequest request)
     {
@@ -65,9 +81,21 @@ public class ProjectService : IProjectService
             throw new NotFoundException("Équipe introuvable.");
         }
 
+        // Seul un responsable de cette équipe peut y créer un projet.
+        bool isTeamLead = await _db.TeamMembers.AnyAsync(tm =>
+            tm.TeamId == request.TeamId &&
+            tm.UserId == _currentUser.UserId &&
+            tm.Role == TeamRole.Responsable);
+
+        if (!isTeamLead)
+        {
+            throw new ForbiddenException(
+                "Seul un responsable de l'équipe peut y créer un projet.");
+        }
+
         // Construit le projet et ajoute son créateur
         // comme chef de projet.
-        var now = DateTime.UtcNow; 
+        var now = DateTime.UtcNow;
         var project = new Project
         {
             Name = request.Name,
@@ -101,7 +129,7 @@ public class ProjectService : IProjectService
         return await GetByIdAsync(project.Id);
     }
 
-    // 2. Recherche un projet par son identifiant.
+    // 2. Recherche un projet par son identifiant (réservé aux membres).
     public async Task<ProjectResponse> GetByIdAsync(int id)
     {
         // Charge les données nécessaires à la réponse
@@ -117,20 +145,27 @@ public class ProjectService : IProjectService
             throw new NotFoundException("Projet introuvable.");
         }
 
+        if (!await IsMemberAsync(id))
+        {
+            throw new ForbiddenException(
+                "Seuls les membres du projet peuvent le consulter.");
+        }
+
         return MapToResponse(project);
     }
 
-    // 3. Récupère les projets actifs.
+    // 3. Récupère les projets actifs dont l'utilisateur est membre.
     public async Task<List<ProjectResponse>> ListAsync()
     {
         // Charge les équipes et les créateurs.
-        // Exclut les projets archivés et affiche
-        // les plus récents en premier.
+        // Garde seulement les projets non archivés dont on fait partie
+        // et affiche les plus récents en premier.
         var projects = await _db.Projects
             .AsNoTracking()
             .Include(p => p.Team)
             .Include(p => p.CreatedBy)
             .Where(p => !p.IsArchived)
+            .Where(p => p.Members.Any(m => m.UserId == _currentUser.UserId))
             .OrderByDescending(p => p.CreatedAt)
             .ToListAsync();
 
@@ -140,7 +175,7 @@ public class ProjectService : IProjectService
             .ToList();
     }
 
-    // 4. Modifie un projet existant.
+    // 4. Modifie un projet existant (réservé au chef de projet).
     public async Task<ProjectResponse> UpdateAsync(
         int id,
         UpdateProjectRequest request)
@@ -152,6 +187,12 @@ public class ProjectService : IProjectService
         if (project is null)
         {
             throw new NotFoundException("Projet introuvable.");
+        }
+
+        if (!await IsChefAsync(id))
+        {
+            throw new ForbiddenException(
+                "Seul le chef de projet peut modifier le projet.");
         }
 
         // Interdit la modification d'un projet archivé.
@@ -178,7 +219,7 @@ public class ProjectService : IProjectService
         return await GetByIdAsync(project.Id);
     }
 
-    // 5. Archive un projet existant.
+    // 5. Archive un projet existant (réservé au chef de projet).
     public async Task ArchiveAsync(int id)
     {
         // Recherche le projet à archiver.
@@ -188,6 +229,12 @@ public class ProjectService : IProjectService
         if (project is null)
         {
             throw new NotFoundException("Projet introuvable.");
+        }
+
+        if (!await IsChefAsync(id))
+        {
+            throw new ForbiddenException(
+                "Seul le chef de projet peut archiver le projet.");
         }
 
         // Empêche d'archiver deux fois le même projet.

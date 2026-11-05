@@ -48,6 +48,16 @@ public abstract class ServiceTestBase : IDisposable
         context.Teams.Add(team);
         context.SaveChanges();
 
+        // Rasoa est responsable de l'équipe
+        context.TeamMembers.Add(new TeamMember
+        {
+            TeamId = team.Id,
+            UserId = user.Id,
+            Role = TeamRole.Responsable,
+            JoinedAt = DateTime.UtcNow
+        });
+        context.SaveChanges();
+
         ChefId = user.Id;
         TeamId = team.Id;
     }

@@ -47,13 +47,23 @@ public class ProjectServiceTests : IDisposable
         context.Users.Add(user);
         context.SaveChanges();
 
-        var team = new Team
+                var team = new Team
         {
             Name = "Équipe Web",
             CreatedById = user.Id
         };
 
         context.Teams.Add(team);
+        context.SaveChanges();
+
+        // NOUVEAU : Rasoa devient responsable de l'équipe
+        context.TeamMembers.Add(new TeamMember
+        {
+            TeamId = team.Id,
+            UserId = user.Id,
+            Role = TeamRole.Responsable,
+            JoinedAt = DateTime.UtcNow
+        });
         context.SaveChanges();
 
         _userId = user.Id;
