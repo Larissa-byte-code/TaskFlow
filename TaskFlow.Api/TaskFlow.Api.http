@@ -1,5 +1,9 @@
 
+
 @host = http://localhost:5019
+@tokenRasoa = eyJhbGciOi...
+@tokenHery = eyJhbGciOi...
+@tokenNadia = eyJhbGciOi...
 
 ### 12. Créer un projet actif pour les tâches
 POST {{host}}/api/projects
@@ -481,211 +485,211 @@ Content-Type: application/json
 
 ### 95. Rasoa liste les projets (attendu : 200)
 GET {{host}}/api/projects
-Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Authorization: Bearer {{tokenRasoa}}
 
 ### 96. Hery lit SES notifications (attendu : 200, celles de l'utilisateur 2)
 GET {{host}}/api/notifications
-Authorization: Bearer {{loginHery.response.body.$.token}}
+Authorization: Bearer {{tokenHery}}
 
 ### 97. Hery essaie d'affecter une tâche (attendu : 403)
 PUT {{host}}/api/tasks/4/assign
-Authorization: Bearer {{loginHery.response.body.$.token}}
+Authorization: Bearer {{tokenHery}}
 Content-Type: application/json
 
 { "assigneeId": 2 }
 
 ### 98. Nadia, qui n'est pas membre du projet, lit l'historique (attendu : 403)
 GET {{host}}/api/tasks/4/history
-Authorization: Bearer {{loginNadia.response.body.$.token}}
+Authorization: Bearer {{tokenNadia}}
 
 ### 99. Rasoa lit l'historique de la même tâche (attendu : 200)
 GET {{host}}/api/tasks/4/history
-Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Authorization: Bearer {{tokenRasoa}}
 ### 100. Nadia (non membre) liste les projets (aujourd'hui : 200 avec le projet 2 ; attendu à terme : liste vide)
 GET {{host}}/api/projects
-Authorization: Bearer {{loginNadia.response.body.$.token}}
+Authorization: Bearer {{tokenNadia}}
 
 ### 101. Nadia modifie le projet 2 avec les mêmes valeurs (aujourd'hui : 200 ; attendu à terme : 403)
 PUT {{host}}/api/projects/2
-Authorization: Bearer {{loginNadia.response.body.$.token}}
+Authorization: Bearer {{tokenNadia}}
 Content-Type: application/json
 
 { "name": "Projet pour les tâches" }
 ### 109. Hery crée une tâche (attendu : 403)
 POST {{host}}/api/projects/2/tasks
-Authorization: Bearer {{loginHery.response.body.$.token}}
+Authorization: Bearer {{tokenHery}}
 Content-Type: application/json
 
 { "title": "Tâche interdite" }
 
 ### 110. Nadia crée une tâche (attendu : 403)
 POST {{host}}/api/projects/2/tasks
-Authorization: Bearer {{loginNadia.response.body.$.token}}
+Authorization: Bearer {{tokenNadia}}
 Content-Type: application/json
 
 { "title": "Tâche interdite" }
 
 ### 111. Rasoa crée une tâche (attendu : 201)
 POST {{host}}/api/projects/2/tasks
-Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Authorization: Bearer {{tokenRasoa}}
 Content-Type: application/json
 
 { "title": "Rédiger la documentation", "priority": "Faible" }
 
 ### 112. Hery modifie la tâche 4, qui lui est affectée (attendu : 403)
 PUT {{host}}/api/tasks/4
-Authorization: Bearer {{loginHery.response.body.$.token}}
+Authorization: Bearer {{tokenHery}}
 Content-Type: application/json
 
 { "title": "Titre modifié", "priority": "Faible" }
 
 ### 113. Hery archive la tâche 4 (attendu : 403)
 DELETE {{host}}/api/tasks/4
-Authorization: Bearer {{loginHery.response.body.$.token}}
+Authorization: Bearer {{tokenHery}}
 
 ### 114. Nadia lit la tâche 4 (attendu : 403)
 GET {{host}}/api/tasks/4
-Authorization: Bearer {{loginNadia.response.body.$.token}}
+Authorization: Bearer {{tokenNadia}}
 
 ### 115. Nadia liste les tâches du projet 2 (attendu : 403)
 GET {{host}}/api/projects/2/tasks
-Authorization: Bearer {{loginNadia.response.body.$.token}}
+Authorization: Bearer {{tokenNadia}}
 
 ### 116. Hery lit la tâche 4 (attendu : 200)
 GET {{host}}/api/tasks/4
-Authorization: Bearer {{loginHery.response.body.$.token}}
+Authorization: Bearer {{tokenHery}}
 
 ### 117. Hery liste les tâches du projet 2 (attendu : 200)
 GET {{host}}/api/projects/2/tasks
-Authorization: Bearer {{loginHery.response.body.$.token}}
+Authorization: Bearer {{tokenHery}}
 ### 118. Rasoa liste ses équipes (attendu : 200, « Équipe Web », MyRole Responsable)
 GET {{host}}/api/teams
-Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Authorization: Bearer {{tokenRasoa}}
 
 ### 119. Nadia liste ses équipes (attendu : 200, [])
 GET {{host}}/api/teams
-Authorization: Bearer {{loginNadia.response.body.$.token}}
+Authorization: Bearer {{tokenNadia}}
 
 ### 120. Nadia crée une équipe (attendu : 201, MyRole Responsable)
 POST {{host}}/api/teams
-Authorization: Bearer {{loginNadia.response.body.$.token}}
+Authorization: Bearer {{tokenNadia}}
 Content-Type: application/json
 
 { "name": "Équipe Mobile", "description": "Applications mobiles" }
 
 ### 121. Rasoa lit l'équipe 1 avec ses membres (attendu : 200)
 GET {{host}}/api/teams/1
-Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Authorization: Bearer {{tokenRasoa}}
 
 ### 122. Hery, qui n'est pas dans l'équipe 1, la lit (attendu : 403)
 GET {{host}}/api/teams/1
-Authorization: Bearer {{loginHery.response.body.$.token}}
+Authorization: Bearer {{tokenHery}}
 
 ### 123. Rasoa ajoute Hery à l'équipe 1 (attendu : 201, rôle Membre)
 POST {{host}}/api/teams/1/members
-Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Authorization: Bearer {{tokenRasoa}}
 Content-Type: application/json
 
 { "email": "hery@test.com" }
 
 ### 124. Même ajout une seconde fois (attendu : 409)
 POST {{host}}/api/teams/1/members
-Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Authorization: Bearer {{tokenRasoa}}
 Content-Type: application/json
 
 { "email": "hery@test.com" }
 
 ### 125. Adresse inconnue (attendu : 404)
 POST {{host}}/api/teams/1/members
-Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Authorization: Bearer {{tokenRasoa}}
 Content-Type: application/json
 
 { "email": "inconnu@test.com" }
 
 ### 126. Hery (simple membre) essaie d'ajouter Nadia (attendu : 403)
 POST {{host}}/api/teams/1/members
-Authorization: Bearer {{loginHery.response.body.$.token}}
+Authorization: Bearer {{tokenHery}}
 Content-Type: application/json
 
 { "email": "nadia@test.com" }
 
 ### 127. Hery lit maintenant l'équipe 1 (attendu : 200)
 GET {{host}}/api/teams/1
-Authorization: Bearer {{loginHery.response.body.$.token}}
+Authorization: Bearer {{tokenHery}}
 
 ### 128. Rasoa essaie de se retirer elle-même, dernière responsable (attendu : 400)
 DELETE {{host}}/api/teams/1/members/1
-Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Authorization: Bearer {{tokenRasoa}}
 
 ### 129. Rasoa retire Hery, encore membre du projet 2 (attendu : 400)
 DELETE {{host}}/api/teams/1/members/2
-Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Authorization: Bearer {{tokenHery}}
 
 ### 130. Rasoa ajoute Nadia à l'équipe 1 (attendu : 201)
 POST {{host}}/api/teams/1/members
-Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Authorization: Bearer {{tokenRasoa}}
 Content-Type: application/json
 
 { "email": "nadia@test.com" }
 
 ### 131. Rasoa retire Nadia (attendu : 204)
 DELETE {{host}}/api/teams/1/members/3
-Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Authorization: Bearer {{tokenRasoa}}
 ### 132. Rasoa liste les membres du projet 2 (attendu : 200, Rasoa chef et Hery développeur)
 GET {{host}}/api/projects/2/members
-Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Authorization: Bearer {{tokenRasoa}}
 
 ### 133. Nadia, non membre, liste les membres (attendu : 403)
 GET {{host}}/api/projects/2/members
-Authorization: Bearer {{loginNadia.response.body.$.token}}
+Authorization: Bearer {{tokenNadia}}
 
 ### 134. Hery liste les membres (attendu : 200)
 GET {{host}}/api/projects/2/members
-Authorization: Bearer {{loginHery.response.body.$.token}}
+Authorization: Bearer {{tokenHery}}
 
 ### 135. Rasoa ajoute Nadia au projet 2, alors qu'elle n'est pas dans l'équipe (attendu : 400)
 POST {{host}}/api/projects/2/members
-Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Authorization: Bearer {{tokenRasoa}}
 Content-Type: application/json
 
 { "email": "nadia@test.com" }
 
 ### 136. Rasoa ajoute Nadia à l'équipe 1 (attendu : 201 ; si Nadia y est déjà : 409, c'est normal)
 POST {{host}}/api/teams/1/members
-Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Authorization: Bearer {{tokenRasoa}}
 Content-Type: application/json
 
 { "email": "nadia@test.com" }
 
 ### 137. Rasoa ajoute Nadia au projet 2 (attendu : 201, rôle Developpeur)
 POST {{host}}/api/projects/2/members
-Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Authorization: Bearer {{tokenRasoa}}
 Content-Type: application/json
 
 { "email": "nadia@test.com" }
 
 ### 138. Même ajout une seconde fois (attendu : 409)
 POST {{host}}/api/projects/2/members
-Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Authorization: Bearer {{tokenRasoa}}
 Content-Type: application/json
 
 { "email": "nadia@test.com" }
 
 ### 139. Hery essaie d'ajouter quelqu'un (attendu : 403)
 POST {{host}}/api/projects/2/members
-Authorization: Bearer {{loginHery.response.body.$.token}}
+Authorization: Bearer {{tokenHery}}
 Content-Type: application/json
 
 { "email": "nadia@test.com" }
 
 ### 140. Rasoa retire Nadia du projet (attendu : 204)
 DELETE {{host}}/api/projects/2/members/3
-Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Authorization: Bearer {{tokenRasoa}}
 
 ### 141. Rasoa retire Hery, qui a encore la tâche 4 en cours (attendu : 400)
 DELETE {{host}}/api/projects/2/members/2
-Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Authorization: Bearer {{tokenRasoa}}
 
 ### 142. Rasoa essaie de se retirer elle-même, dernière cheffe (attendu : 400)
 DELETE {{host}}/api/projects/2/members/1
-Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Authorization: Bearer {{tokenRasoa}}
