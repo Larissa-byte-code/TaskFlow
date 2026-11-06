@@ -631,3 +631,61 @@ Content-Type: application/json
 ### 131. Rasoa retire Nadia (attendu : 204)
 DELETE {{host}}/api/teams/1/members/3
 Authorization: Bearer {{loginRasoa.response.body.$.token}}
+### 132. Rasoa liste les membres du projet 2 (attendu : 200, Rasoa chef et Hery développeur)
+GET {{host}}/api/projects/2/members
+Authorization: Bearer {{loginRasoa.response.body.$.token}}
+
+### 133. Nadia, non membre, liste les membres (attendu : 403)
+GET {{host}}/api/projects/2/members
+Authorization: Bearer {{loginNadia.response.body.$.token}}
+
+### 134. Hery liste les membres (attendu : 200)
+GET {{host}}/api/projects/2/members
+Authorization: Bearer {{loginHery.response.body.$.token}}
+
+### 135. Rasoa ajoute Nadia au projet 2, alors qu'elle n'est pas dans l'équipe (attendu : 400)
+POST {{host}}/api/projects/2/members
+Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Content-Type: application/json
+
+{ "email": "nadia@test.com" }
+
+### 136. Rasoa ajoute Nadia à l'équipe 1 (attendu : 201 ; si Nadia y est déjà : 409, c'est normal)
+POST {{host}}/api/teams/1/members
+Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Content-Type: application/json
+
+{ "email": "nadia@test.com" }
+
+### 137. Rasoa ajoute Nadia au projet 2 (attendu : 201, rôle Developpeur)
+POST {{host}}/api/projects/2/members
+Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Content-Type: application/json
+
+{ "email": "nadia@test.com" }
+
+### 138. Même ajout une seconde fois (attendu : 409)
+POST {{host}}/api/projects/2/members
+Authorization: Bearer {{loginRasoa.response.body.$.token}}
+Content-Type: application/json
+
+{ "email": "nadia@test.com" }
+
+### 139. Hery essaie d'ajouter quelqu'un (attendu : 403)
+POST {{host}}/api/projects/2/members
+Authorization: Bearer {{loginHery.response.body.$.token}}
+Content-Type: application/json
+
+{ "email": "nadia@test.com" }
+
+### 140. Rasoa retire Nadia du projet (attendu : 204)
+DELETE {{host}}/api/projects/2/members/3
+Authorization: Bearer {{loginRasoa.response.body.$.token}}
+
+### 141. Rasoa retire Hery, qui a encore la tâche 4 en cours (attendu : 400)
+DELETE {{host}}/api/projects/2/members/2
+Authorization: Bearer {{loginRasoa.response.body.$.token}}
+
+### 142. Rasoa essaie de se retirer elle-même, dernière cheffe (attendu : 400)
+DELETE {{host}}/api/projects/2/members/1
+Authorization: Bearer {{loginRasoa.response.body.$.token}}
