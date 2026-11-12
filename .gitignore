@@ -5,7 +5,7 @@
 
 # dotenv files
 .env
-
+*.bak
 # User-specific files
 *.rsuser
 *.suo

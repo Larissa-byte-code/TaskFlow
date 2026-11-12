@@ -145,35 +145,39 @@ public class TaskService : ITaskService
         return MapToResponse(task);
     }
 
-    // 3. Liste les tâches d'un projet (réservé aux membres du projet).
-    public async Task<List<TaskResponse>> ListByProjectAsync(int projectId)
-    {
-        bool projectExists = await _db.Projects
-            .AnyAsync(p => p.Id == projectId);
-
-        if (!projectExists)
+    // 3. Liste les tâches d'un projet (réservé aux membres du projet).// 3. Liste les tâches d'un projet, page par page (réservé aux membres du projet).
+        public async Task<PagedResponse<TaskResponse>> ListByProjectAsync(
+            int projectId,
+            PageQuery? query = null)
         {
-            throw new NotFoundException("Projet introuvable.");
+            // Sans paramètres de page, on sert la page 1 avec 20 tâches.
+            query ??= new PageQuery();
+
+            bool projectExists = await _db.Projects
+                .AnyAsync(p => p.Id == projectId);
+
+            if (!projectExists)
+            {
+                throw new NotFoundException("Projet introuvable.");
+            }
+
+            if (!await IsMemberAsync(projectId))
+            {
+                throw new ForbiddenException(
+                    "Seuls les membres du projet peuvent consulter ses tâches.");
+            }
+
+            var page = await _db.TaskItems
+                .AsNoTracking()
+                .Include(t => t.CreatedBy)
+                .Include(t => t.Assignee)
+                .Where(t => t.ProjectId == projectId)
+                .OrderByDescending(t => t.CreatedAt)
+                .ThenBy(t => t.Id)
+                .ToPagedAsync(query.Page, query.PageSize);
+
+            return page.Map(task => MapToResponse(task));
         }
-
-        if (!await IsMemberAsync(projectId))
-        {
-            throw new ForbiddenException(
-                "Seuls les membres du projet peuvent consulter ses tâches.");
-        }
-
-        var tasks = await _db.TaskItems
-            .AsNoTracking()
-            .Include(t => t.CreatedBy)
-            .Include(t => t.Assignee)
-            .Where(t => t.ProjectId == projectId)
-            .OrderByDescending(t => t.CreatedAt)
-            .ToListAsync();
-
-        return tasks
-            .Select(task => MapToResponse(task))
-            .ToList();
-    }
 
     // 4. Modifie une tâche existante (réservé au chef de projet).
     public async Task<TaskResponse> UpdateAsync(int id, UpdateTaskRequest request)

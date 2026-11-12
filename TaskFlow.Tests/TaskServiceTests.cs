@@ -245,10 +245,10 @@ public class TaskServiceTests : IDisposable
 
         var liste = await service.ListByProjectAsync(projetA);
 
-        Assert.Equal(2, liste.Count);
-        Assert.All(liste, t => Assert.Equal(projetA, t.ProjectId));
-        Assert.Equal(seconde.Id, liste[0].Id);
-        Assert.Equal(premiere.Id, liste[1].Id);
+        Assert.Equal(2, liste.Items.Count);
+        Assert.All(liste.Items, t => Assert.Equal(projetA, t.ProjectId));
+        Assert.Equal(seconde.Id, liste.Items[0].Id);
+        Assert.Equal(premiere.Id, liste.Items[1].Id);
     }
 
     // TEST 6 : modifie une tâche et remplit UpdatedAt.

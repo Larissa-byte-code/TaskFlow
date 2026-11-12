@@ -137,6 +137,6 @@ public class TaskPermissionTests : ServiceTestBase
 
         var tasks = await CreateTaskService(context, devId).ListByProjectAsync(projectId);
 
-        Assert.Single(tasks);
+        Assert.Single(tasks.Items);
     }
 }

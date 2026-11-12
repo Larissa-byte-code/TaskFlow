@@ -24,10 +24,13 @@ public class TasksController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = task.Id }, task);
     }
 
+  
     [HttpGet("projects/{projectId}/tasks")]
-    public async Task<ActionResult<List<TaskResponse>>> ListByProject(int projectId)
+    public async Task<ActionResult<PagedResponse<TaskResponse>>> ListByProject(
+        int projectId,
+        [FromQuery] PageQuery query)
     {
-        var tasks = await _taskService.ListByProjectAsync(projectId);
+        var tasks = await _taskService.ListByProjectAsync(projectId, query);
         return Ok(tasks);
     }
 
