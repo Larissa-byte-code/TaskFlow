@@ -28,7 +28,7 @@ public class TasksController : ControllerBase
     [HttpGet("projects/{projectId}/tasks")]
     public async Task<ActionResult<PagedResponse<TaskResponse>>> ListByProject(
         int projectId,
-        [FromQuery] PageQuery query)
+        [FromQuery] TaskListQuery query)
     {
         var tasks = await _taskService.ListByProjectAsync(projectId, query);
         return Ok(tasks);

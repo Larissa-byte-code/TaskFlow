@@ -6,7 +6,7 @@ public interface ITaskService
 {
     Task<TaskResponse> CreateAsync(int projectId, CreateTaskRequest request);
 
-    Task<PagedResponse<TaskResponse>> ListByProjectAsync(int projectId, PageQuery? query = null);
+    Task<PagedResponse<TaskResponse>> ListByProjectAsync(int projectId, TaskListQuery? query = null);
 
     Task<TaskResponse> GetByIdAsync(int id);
 

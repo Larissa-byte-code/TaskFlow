@@ -145,39 +145,106 @@ public class TaskService : ITaskService
         return MapToResponse(task);
     }
 
-    // 3. Liste les tâches d'un projet (réservé aux membres du projet).// 3. Liste les tâches d'un projet, page par page (réservé aux membres du projet).
-        public async Task<PagedResponse<TaskResponse>> ListByProjectAsync(
-            int projectId,
-            PageQuery? query = null)
+    // Trie les tâches selon le critère demandé.
+    // Un second critère (l'identifiant) garde l'ordre stable d'une page à l'autre.
+    private static IOrderedQueryable<TaskItem> ApplySort(
+        IQueryable<TaskItem> tasks,
+        string? sortBy,
+        bool desc)
+    {
+        var ordered = sortBy?.ToLowerInvariant() switch
         {
-            // Sans paramètres de page, on sert la page 1 avec 20 tâches.
-            query ??= new PageQuery();
+            // Les tâches sans échéance sont toujours placées en dernier.
+            "duedate" => desc
+                ? tasks.OrderBy(t => t.DueDate == null).ThenByDescending(t => t.DueDate)
+                : tasks.OrderBy(t => t.DueDate == null).ThenBy(t => t.DueDate),
 
-            bool projectExists = await _db.Projects
-                .AnyAsync(p => p.Id == projectId);
+            "priority" => desc
+                ? tasks.OrderByDescending(t => t.Priority)
+                : tasks.OrderBy(t => t.Priority),
 
-            if (!projectExists)
-            {
-                throw new NotFoundException("Projet introuvable.");
-            }
+            "title" => desc
+                ? tasks.OrderByDescending(t => t.Title)
+                : tasks.OrderBy(t => t.Title),
 
-            if (!await IsMemberAsync(projectId))
-            {
-                throw new ForbiddenException(
-                    "Seuls les membres du projet peuvent consulter ses tâches.");
-            }
+            // Par défaut, ou si le critère est inconnu : date de création.
+            _ => desc
+                ? tasks.OrderByDescending(t => t.CreatedAt)
+                : tasks.OrderBy(t => t.CreatedAt)
+        };
 
-            var page = await _db.TaskItems
-                .AsNoTracking()
-                .Include(t => t.CreatedBy)
-                .Include(t => t.Assignee)
-                .Where(t => t.ProjectId == projectId)
-                .OrderByDescending(t => t.CreatedAt)
-                .ThenBy(t => t.Id)
-                .ToPagedAsync(query.Page, query.PageSize);
+        return ordered.ThenBy(t => t.Id);
+    }
 
-            return page.Map(task => MapToResponse(task));
+    // 3. Liste les tâches d'un projet, avec filtres, tri et pagination
+    //    (réservé aux membres du projet).
+    public async Task<PagedResponse<TaskResponse>> ListByProjectAsync(
+        int projectId,
+        TaskListQuery? query = null)
+    {
+        query ??= new TaskListQuery();
+
+        bool projectExists = await _db.Projects
+            .AnyAsync(p => p.Id == projectId);
+
+        if (!projectExists)
+        {
+            throw new NotFoundException("Projet introuvable.");
         }
+
+        if (!await IsMemberAsync(projectId))
+        {
+            throw new ForbiddenException(
+                "Seuls les membres du projet peuvent consulter ses tâches.");
+        }
+
+        // 1. Point de départ : toutes les tâches du projet.
+        var tasks = _db.TaskItems
+            .AsNoTracking()
+            .Include(t => t.CreatedBy)
+            .Include(t => t.Assignee)
+            .Where(t => t.ProjectId == projectId);
+
+        // 2. Chaque filtre fourni ajoute une condition.
+        if (!query.IncludeArchived)
+        {
+            tasks = tasks.Where(t => !t.IsArchived);
+        }
+
+        if (query.Status is TaskItemStatus status)
+        {
+            tasks = tasks.Where(t => t.Status == status);
+        }
+
+        if (query.Priority is TaskPriority priority)
+        {
+            tasks = tasks.Where(t => t.Priority == priority);
+        }
+
+        if (query.Mine)
+        {
+            var me = _currentUser.UserId;
+            tasks = tasks.Where(t => t.AssigneeId == me);
+        }
+        else if (query.AssigneeId is int assigneeId)
+        {
+            tasks = tasks.Where(t => t.AssigneeId == assigneeId);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            // On compare en minuscules des deux côtés : la recherche ne dépend plus
+            // du réglage de casse de la base de données.
+            var text = query.Search.Trim().ToLowerInvariant();
+            tasks = tasks.Where(t => t.Title.ToLower().Contains(text));
+        }
+
+        // 3. Tri, puis découpage en pages.
+        var page = await ApplySort(tasks, query.SortBy, query.Desc)
+            .ToPagedAsync(query.Page, query.PageSize);
+
+        return page.Map(task => MapToResponse(task));
+    }
 
     // 4. Modifie une tâche existante (réservé au chef de projet).
     public async Task<TaskResponse> UpdateAsync(int id, UpdateTaskRequest request)

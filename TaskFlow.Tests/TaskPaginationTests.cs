@@ -20,11 +20,11 @@ public class TaskPaginationTests : ServiceTestBase
         var service = CreateTaskService(context);
 
         var page1 = await service.ListByProjectAsync(
-            projectId, new PageQuery { Page = 1, PageSize = 2 });
+            projectId, new TaskListQuery { Page = 1, PageSize = 2 });
         var page2 = await service.ListByProjectAsync(
-            projectId, new PageQuery { Page = 2, PageSize = 2 });
+            projectId, new TaskListQuery { Page = 2, PageSize = 2 });
         var page3 = await service.ListByProjectAsync(
-            projectId, new PageQuery { Page = 3, PageSize = 2 });
+            projectId, new TaskListQuery { Page = 3, PageSize = 2 });
 
         Assert.Equal(5, page1.TotalCount);
         Assert.Equal(3, page1.TotalPages);
@@ -55,7 +55,7 @@ public class TaskPaginationTests : ServiceTestBase
         }
 
         var beyond = await CreateTaskService(context).ListByProjectAsync(
-            projectId, new PageQuery { Page = 4, PageSize = 2 });
+            projectId, new TaskListQuery { Page = 4, PageSize = 2 });
 
         Assert.Empty(beyond.Items);
         Assert.Equal(3, beyond.TotalCount);
@@ -126,9 +126,9 @@ public class TaskPaginationTests : ServiceTestBase
         var service = CreateTaskService(context);
 
         var page1 = await service.ListByProjectAsync(
-            projectId, new PageQuery { Page = 1, PageSize = 2 });
+            projectId, new TaskListQuery { Page = 1, PageSize = 2 });
         var page2 = await service.ListByProjectAsync(
-            projectId, new PageQuery { Page = 2, PageSize = 2 });
+            projectId, new TaskListQuery { Page = 2, PageSize = 2 });
 
         Assert.Equal(
             new[] { "Tâche 3", "Tâche 2" },
