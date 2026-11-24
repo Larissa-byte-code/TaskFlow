@@ -23,10 +23,10 @@ public class NotificationsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<NotificationResponse>>> List(
-        [FromQuery] bool unreadOnly = false)
+    public async Task<ActionResult<PagedResponse<NotificationResponse>>> List(
+        [FromQuery] NotificationListQuery query)
     {
-        var notifications = await _notificationService.ListAsync(unreadOnly);
+        var notifications = await _notificationService.ListAsync(query);
         return Ok(notifications);
     }
 

@@ -27,10 +27,12 @@ public class ProjectsController : ControllerBase
         var project = await _projectService.CreateAsync(request);
         return CreatedAtAction(nameof(GetById), new { id = project.Id }, project);
     }
+    
     [HttpGet]
-    public async Task<ActionResult<List<ProjectResponse>>> List()
+    public async Task<ActionResult<PagedResponse<ProjectResponse>>> List(
+        [FromQuery] ProjectListQuery query)
     {
-        var projects = await _projectService.ListAsync();
+        var projects = await _projectService.ListAsync(query);
         return Ok(projects);
     }
     [HttpPut("{id}")]

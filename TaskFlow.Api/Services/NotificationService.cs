@@ -23,19 +23,26 @@ public class NotificationService : INotificationService
             .CountAsync(n => n.RecipientId == _currentUser.UserId && !n.IsRead);
     }
 
-    // 2. Mes notifications, les plus récentes d'abord.
-    public async Task<List<NotificationResponse>> ListAsync(bool unreadOnly)
+    // 2. Mes notifications, les plus récentes d'abord, page par page.
+    public async Task<PagedResponse<NotificationResponse>> ListAsync(
+        NotificationListQuery? query = null)
     {
-        var query = _db.Notifications
-            .AsNoTracking()
-            .Where(n => n.RecipientId == _currentUser.UserId);
+        query ??= new NotificationListQuery();
 
-        if (unreadOnly)
+        var me = _currentUser.UserId;
+
+        var notifications = _db.Notifications
+            .AsNoTracking()
+            .Where(n => n.RecipientId == me);
+
+        if (query.UnreadOnly)
         {
-            query = query.Where(n => !n.IsRead);
+            notifications = notifications.Where(n => !n.IsRead);
         }
 
-        return await query
+        // On convertit directement en NotificationResponse dans la requête :
+        // la base ne lit que les colonnes utiles, et il n'y a plus rien à convertir ensuite.
+        return await notifications
             .OrderByDescending(n => n.Id)
             .Select(n => new NotificationResponse
             {
@@ -46,7 +53,7 @@ public class NotificationService : INotificationService
                 IsRead = n.IsRead,
                 CreatedAt = n.CreatedAt
             })
-            .ToListAsync();
+            .ToPagedAsync(query.Page, query.PageSize);
     }
 
     // 3. Marque une de mes notifications comme lue.

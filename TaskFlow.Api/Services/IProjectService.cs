@@ -11,7 +11,7 @@ public interface IProjectService
 
     Task<ProjectResponse> GetByIdAsync(int id);
 
-    Task<List<ProjectResponse>> ListAsync();
+    Task<PagedResponse<ProjectResponse>> ListAsync(ProjectListQuery? query = null);
 
     Task<ProjectResponse> UpdateAsync( int id,  UpdateProjectRequest request);
 

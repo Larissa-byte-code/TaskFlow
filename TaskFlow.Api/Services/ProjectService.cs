@@ -154,25 +154,67 @@ public class ProjectService : IProjectService
         return MapToResponse(project);
     }
 
-    // 3. Récupère les projets actifs dont l'utilisateur est membre.
-    public async Task<List<ProjectResponse>> ListAsync()
+    // Trie les projets selon le critère demandé.
+    // Un second critère (l'identifiant) garde l'ordre stable d'une page à l'autre.
+    private static IOrderedQueryable<Project> ApplySort(
+        IQueryable<Project> projects,
+        string? sortBy,
+        bool desc)
     {
-        // Charge les équipes et les créateurs.
-        // Garde seulement les projets non archivés dont on fait partie
-        // et affiche les plus récents en premier.
-        var projects = await _db.Projects
+        var ordered = sortBy?.ToLowerInvariant() switch
+        {
+            "name" => desc
+                ? projects.OrderByDescending(p => p.Name)
+                : projects.OrderBy(p => p.Name),
+
+            // Les projets sans date limite sont toujours placés en dernier.
+            "duedate" => desc
+                ? projects.OrderBy(p => p.DueDate == null).ThenByDescending(p => p.DueDate)
+                : projects.OrderBy(p => p.DueDate == null).ThenBy(p => p.DueDate),
+
+            // Par défaut, ou si le critère est inconnu : date de création.
+            _ => desc
+                ? projects.OrderByDescending(p => p.CreatedAt)
+                : projects.OrderBy(p => p.CreatedAt)
+        };
+
+        return ordered.ThenBy(p => p.Id);
+    }
+
+    // 3. Liste les projets dont l'utilisateur est membre, avec recherche,
+    //    tri et pagination.
+    public async Task<PagedResponse<ProjectResponse>> ListAsync(
+        ProjectListQuery? query = null)
+    {
+        query ??= new ProjectListQuery();
+
+        var me = _currentUser.UserId;
+
+        // 1. Point de départ : les projets dont je fais partie.
+        var projects = _db.Projects
             .AsNoTracking()
             .Include(p => p.Team)
             .Include(p => p.CreatedBy)
-            .Where(p => !p.IsArchived)
-            .Where(p => p.Members.Any(m => m.UserId == _currentUser.UserId))
-            .OrderByDescending(p => p.CreatedAt)
-            .ToListAsync();
+            .Where(p => p.Members.Any(m => m.UserId == me));
 
-        // Convertit chaque entité Project en ProjectResponse.
-        return projects
-            .Select(project => MapToResponse(project))
-            .ToList();
+        // 2. Chaque filtre fourni ajoute une condition.
+        if (!query.IncludeArchived)
+        {
+            projects = projects.Where(p => !p.IsArchived);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            // Comparaison en minuscules : indépendante du réglage de casse de la base.
+            var text = query.Search.Trim().ToLowerInvariant();
+            projects = projects.Where(p => p.Name.ToLower().Contains(text));
+        }
+
+        // 3. Tri, puis découpage en pages.
+        var page = await ApplySort(projects, query.SortBy, query.Desc)
+            .ToPagedAsync(query.Page, query.PageSize);
+
+        return page.Map(project => MapToResponse(project));
     }
 
     // 4. Modifie un projet existant (réservé au chef de projet).

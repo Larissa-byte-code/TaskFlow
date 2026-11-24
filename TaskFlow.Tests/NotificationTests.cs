@@ -209,6 +209,7 @@ public class NotificationTests : ServiceTestBase
     }
 
     // TEST 10 : la liste est du plus récent au plus ancien, et peut filtrer les non lues.
+    // TEST 10 : la liste est du plus récent au plus ancien, et peut filtrer les non lues.
     [Fact]
     public async Task ListAsync_renvoie_mes_notifications_les_plus_recentes_d_abord()
     {
@@ -220,7 +221,7 @@ public class NotificationTests : ServiceTestBase
 
         var devService = CreateNotificationService(context, devId);
 
-        var all = await devService.ListAsync(unreadOnly: false);
+        var all = (await devService.ListAsync()).Items;
 
         Assert.Equal(2, all.Count);
         Assert.True(all[0].Id > all[1].Id);
@@ -228,14 +229,14 @@ public class NotificationTests : ServiceTestBase
         // On lit la plus récente : il ne reste que l'ancienne parmi les non lues.
         await devService.MarkAsReadAsync(all[0].Id);
 
-        var unread = await devService.ListAsync(unreadOnly: true);
+        var unread = await devService.ListAsync(
+            new NotificationListQuery { UnreadOnly = true });
 
-        var remaining = Assert.Single(unread);
+        var remaining = Assert.Single(unread.Items);
         Assert.Equal(all[1].Id, remaining.Id);
 
         // Le chef ne voit rien : ce ne sont pas ses notifications.
-        Assert.Empty(
-            await CreateNotificationService(context, ChefId).ListAsync(unreadOnly: false));
+        Assert.Empty((await CreateNotificationService(context, ChefId).ListAsync()).Items);
     }
 
     // TEST 11 : on ne peut pas marquer la notification d'un autre.

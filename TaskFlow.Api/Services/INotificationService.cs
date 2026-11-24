@@ -6,7 +6,7 @@ public interface INotificationService
 {
     Task<int> CountUnreadAsync();
 
-    Task<List<NotificationResponse>> ListAsync(bool unreadOnly);
+    Task<PagedResponse<NotificationResponse>> ListAsync(NotificationListQuery? query = null);
 
     Task MarkAsReadAsync(int id);
 

@@ -113,13 +113,13 @@ public class ProjectPermissionTests : ServiceTestBase
         var devId = await AddDeveloperAsync(context, projectA.Id);
         var outsiderId = await CreateUserAsync(context, "externe@test.com");
 
-        var devList = await CreateProjectServiceFor(context, devId).ListAsync();
+       var devList = await CreateProjectServiceFor(context, devId).ListAsync();
 
-        var visible = Assert.Single(devList);
+        var visible = Assert.Single(devList.Items);
         Assert.Equal(projectA.Id, visible.Id);
 
-        Assert.Empty(await CreateProjectServiceFor(context, outsiderId).ListAsync());
-        Assert.Equal(2, (await chefService.ListAsync()).Count);
+        Assert.Empty((await CreateProjectServiceFor(context, outsiderId).ListAsync()).Items);
+        Assert.Equal(2, (await chefService.ListAsync()).TotalCount);
     }
 
     // TEST 6 : un développeur ne peut pas modifier le projet.

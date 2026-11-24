@@ -207,7 +207,7 @@ public class ProjectServiceTests : IDisposable
 
         var liste = await service.ListAsync();
 
-        var seul = Assert.Single(liste);
+        var seul = Assert.Single(liste.Items);
 
         Assert.Equal(second.Id, seul.Id);
         Assert.Equal("Second", seul.Name);
