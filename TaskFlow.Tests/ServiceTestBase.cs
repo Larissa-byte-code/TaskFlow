@@ -95,14 +95,21 @@ public abstract class ServiceTestBase : IDisposable
         return new NotificationService(context, new TestCurrentUser(userId));
     }
 
+    protected ProjectService CreateProjectService(AppDbContext context)
+    {
+        return new ProjectService(context, new TestCurrentUser(ChefId));
+    }
+
     // ---------- DONNÉES DE TEST ----------
 
-    protected async Task<int> CreateProjectAsync(AppDbContext context)
+    protected async Task<int> CreateProjectAsync(
+        AppDbContext context,
+        string name = "Site vitrine")
     {
-        var project = await new ProjectService(context, new TestCurrentUser(ChefId))
-            .CreateAsync(new CreateProjectRequest
+        var project = await CreateProjectService(context).CreateAsync(
+            new CreateProjectRequest
             {
-                Name = "Site vitrine",
+                Name = name,
                 TeamId = TeamId
             });
 
