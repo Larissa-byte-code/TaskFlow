@@ -880,3 +880,23 @@ Authorization: Bearer {{tokenRasoa}}
 ### 189 Hery : projets (il ne doit voir que le 2)
 GET {{host}}/api/projects
 Authorization: Bearer {{tokenHery}}
+### 190 Nadia (non membre) modifie le projet 2 (attendu : 403)
+PUT {{host}}/api/projects/2
+Authorization: Bearer {{tokenNadia}}
+Content-Type: application/json
+
+{ "name": "Projet pour les tâches" }
+
+### 191 Nadia (non membre) liste les projets (attendu : 200 avec une liste vide)
+GET {{host}}/api/projects
+Authorization: Bearer {{tokenNadia}}
+### 192 Hery modifie le projet 2 (attendu : 403)
+PUT {{host}}/api/projects/2
+Authorization: Bearer {{tokenHery}}
+Content-Type: application/json
+
+{ "name": "Nom modifié par Hery" }
+
+### 193 Hery archive le projet 2 (attendu : 403)
+DELETE {{host}}/api/projects/2
+Authorization: Bearer {{tokenHery}}
