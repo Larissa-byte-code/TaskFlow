@@ -1,9 +1,9 @@
 
 
 @host = http://localhost:5019
-@tokenRasoa = eyJhbGciOi...
-@tokenHery = eyJhbGciOi...
-@tokenNadia = eyJhbGciOi...
+@tokenRasoa = {{$dotenv TOKEN_RASOA}}
+@tokenHery = {{$dotenv TOKEN_HERY}}
+@tokenNadia = {{$dotenv TOKEN_NADIA}}
 
 ### 12. Créer un projet actif pour les tâches
 POST {{host}}/api/projects
@@ -693,3 +693,190 @@ Authorization: Bearer {{tokenRasoa}}
 ### 142. Rasoa essaie de se retirer elle-même, dernière cheffe (attendu : 400)
 DELETE {{host}}/api/projects/2/members/1
 Authorization: Bearer {{tokenRasoa}}
+### 143. Liste par défaut (attendu : 200, un objet avec items, page 1, pageSize 20, totalCount, totalPages)
+GET {{host}}/api/projects/2/tasks
+Authorization: Bearer {{tokenRasoa}}
+
+### 144. Pages de 2, première page (attendu : 2 tâches : la 4 puis la 3)
+GET {{host}}/api/projects/2/tasks?page=1&pageSize=2
+Authorization: Bearer {{tokenRasoa}}
+
+### 145. Deuxième page (attendu : les tâches 2 puis 1)
+GET {{host}}/api/projects/2/tasks?page=2&pageSize=2
+Authorization: Bearer {{tokenRasoa}}
+
+### 146. Page au-delà de la fin (attendu : 200, "items": [], mais totalCount exact)
+GET {{host}}/api/projects/2/tasks?page=99&pageSize=2
+Authorization: Bearer {{tokenRasoa}}
+
+### 147. Taille excessive (attendu : "pageSize": 50 dans la réponse)
+GET {{host}}/api/projects/2/tasks?pageSize=1000
+Authorization: Bearer {{tokenRasoa}}
+
+### 148. Valeurs absurdes (attendu : "page": 1 et "pageSize": 20)
+GET {{host}}/api/projects/2/tasks?page=0&pageSize=0
+Authorization: Bearer {{tokenRasoa}}
+
+### 149. Hery, membre du projet (attendu : 200)
+GET {{host}}/api/projects/2/tasks?pageSize=2
+Authorization: Bearer {{tokenHery}}
+
+### 150. Nadia, non membre (attendu : 403, même avec une page valide)
+GET {{host}}/api/projects/2/tasks?page=1&pageSize=2
+Authorization: Bearer {{tokenNadia}}
+
+### 151. Projet inexistant (attendu : 404)
+GET {{host}}/api/projects/999/tasks
+Authorization: Bearer {{tokenRasoa}}
+### 152. Filtre par statut (attendu : la tâche 4 seule)
+GET {{host}}/api/projects/2/tasks?status=PriseEnMain
+Authorization: Bearer {{tokenRasoa}}
+
+### 153. Statut « Nouvelle » (attendu : les tâches 3 et 2, totalCount 2)
+GET {{host}}/api/projects/2/tasks?status=Nouvelle
+Authorization: Bearer {{tokenRasoa}}
+
+### 154. Filtre par priorité (attendu : la tâche 1)
+GET {{host}}/api/projects/2/tasks?priority=Critique
+Authorization: Bearer {{tokenRasoa}}
+
+### 155. Recherche en majuscules (attendu : la tâche 4, « formulaire »)
+GET {{host}}/api/projects/2/tasks?search=FORMULAIRE
+Authorization: Bearer {{tokenRasoa}}
+
+### 156. Recherche qui ne trouve rien (attendu : items vide, totalCount 0)
+GET {{host}}/api/projects/2/tasks?search=zzz
+Authorization: Bearer {{tokenRasoa}}
+
+### 157. Hery : ses tâches (attendu : les tâches 4 et 1)
+GET {{host}}/api/projects/2/tasks?mine=true
+Authorization: Bearer {{tokenHery}}
+
+### 158. Rasoa : ses tâches (attendu : liste vide, personne ne lui a rien affecté)
+GET {{host}}/api/projects/2/tasks?mine=true
+Authorization: Bearer {{tokenRasoa}}
+
+### 159. Par personne affectée (attendu : les tâches 4 et 1)
+GET {{host}}/api/projects/2/tasks?assigneeId=2
+Authorization: Bearer {{tokenRasoa}}
+
+### 160. « Mes tâches » l'emporte (attendu : les tâches de Hery, 4 et 1, malgré assigneeId=999)
+GET {{host}}/api/projects/2/tasks?mine=true&assigneeId=999
+Authorization: Bearer {{tokenHery}}
+
+### 161. Sans les archivées (attendu : les tâches 4, 3 et 1, totalCount 3)
+GET {{host}}/api/projects/2/tasks?includeArchived=false
+Authorization: Bearer {{tokenRasoa}}
+
+### 162. Deux filtres combinés (attendu : la tâche 3 seule)
+GET {{host}}/api/projects/2/tasks?status=Nouvelle&includeArchived=false
+Authorization: Bearer {{tokenRasoa}}
+
+### 163. Tri par priorité décroissante (attendu : tâches 1, 4, 3, 2)
+GET {{host}}/api/projects/2/tasks?sortBy=priority&desc=true
+Authorization: Bearer {{tokenRasoa}}
+
+### 164. Tri par priorité croissante (attendu : tâches 2, 3, 4, 1)
+GET {{host}}/api/projects/2/tasks?sortBy=priority&desc=false
+Authorization: Bearer {{tokenRasoa}}
+
+### 165. Tri alphabétique (attendu : 4 « Intégrer », 1 « Préparer », 3 « Tâche », 2 « Tentative »)
+GET {{host}}/api/projects/2/tasks?sortBy=title&desc=false
+Authorization: Bearer {{tokenRasoa}}
+
+### 166. Tri par échéance (attendu : la tâche 1 en premier, puis les sans échéance : 2, 3, 4)
+GET {{host}}/api/projects/2/tasks?sortBy=dueDate&desc=false
+Authorization: Bearer {{tokenRasoa}}
+
+### 167. Filtre, tri et page ensemble (attendu : tâches 1 et 4, totalCount 3, totalPages 2)
+GET {{host}}/api/projects/2/tasks?includeArchived=false&sortBy=priority&desc=true&page=1&pageSize=2
+Authorization: Bearer {{tokenRasoa}}
+
+### 168. Critère inconnu (attendu : 200, ordre par défaut 4, 3, 2, 1)
+GET {{host}}/api/projects/2/tasks?sortBy=nimporte
+Authorization: Bearer {{tokenRasoa}}
+
+### 169. Nadia, non membre, avec un filtre (attendu : 403)
+GET {{host}}/api/projects/2/tasks?status=Nouvelle
+Authorization: Bearer {{tokenNadia}}
+### 170 Projets : liste par défaut (archivés exclus, récents d'abord)
+GET http://localhost:5019/api/projects
+Authorization: Bearer {{tokenHery}}
+
+### 171 Projets : pagination
+GET http://localhost:5019/api/projects?page=1&pageSize=1
+Authorization: Bearer {{tokenHery}}
+
+### 172 Projets : recherche par nom
+GET http://localhost:5019/api/projects?search=site
+Authorization: Bearer {{tokenHery}}
+
+### 173 Projets : même recherche en majuscules
+GET http://localhost:5019/api/projects?search=SITE
+Authorization: Bearer {{tokenHery}}
+
+### 174 Projets : recherche sans résultat
+GET http://localhost:5019/api/projects?search=zzzzzz
+Authorization: Bearer {{tokenHery}}
+
+### 175 Projets : avec les archivés
+GET http://localhost:5019/api/projects?includeArchived=true
+Authorization: Bearer {{tokenHery}}
+
+### 176 Projets : tri par nom croissant
+GET http://localhost:5019/api/projects?sortBy=name&desc=false
+Authorization: Bearer {{tokenHery}}
+
+### 177 Projets : tri par échéance croissante
+GET http://localhost:5019/api/projects?sortBy=dueDate&desc=false
+Authorization: Bearer {{tokenHery}}
+
+### 178 Projets : critère inconnu
+GET http://localhost:5019/api/projects?sortBy=nimporte
+Authorization: Bearer {{tokenHery}}
+
+### 179 Notifications : liste par défaut
+GET http://localhost:5019/api/notifications
+Authorization: Bearer {{tokenHery}}
+
+### 180 Notifications : non lues seulement
+GET http://localhost:5019/api/notifications?unreadOnly=true
+Authorization: Bearer {{tokenHery}}
+
+### 181 Notifications : pagination
+GET http://localhost:5019/api/notifications?page=1&pageSize=1
+Authorization: Bearer {{tokenHery}}
+
+### 182 Notifications : valeurs absurdes (doivent être corrigées, sans erreur)
+GET http://localhost:5019/api/notifications?page=0&pageSize=100000
+Authorization: Bearer {{tokenHery}}
+
+### 183 Notifications : sans jeton (attendu : 401)
+GET http://localhost:5019/api/notifications
+### 184 Créer un projet « Alpha »
+POST {{host}}/api/projects
+Authorization: Bearer {{tokenRasoa}}
+Content-Type: application/json
+
+{ "name": "Alpha", "teamId": 1 }
+
+### 185 Créer un projet « Beta »
+POST {{host}}/api/projects
+Authorization: Bearer {{tokenRasoa}}
+Content-Type: application/json
+
+{ "name": "Beta", "teamId": 1 }
+### 186 Rasoa lit les membres du projet 3 (si mon hypothèse est juste : 403)
+GET {{host}}/api/projects/3/members
+Authorization: Bearer {{tokenRasoa}}
+### 187 Rasoa : projets par ordre alphabétique
+GET {{host}}/api/projects?sortBy=name&desc=false
+Authorization: Bearer {{tokenRasoa}}
+
+### 188 Rasoa : recherche « alp »
+GET {{host}}/api/projects?search=alp
+Authorization: Bearer {{tokenRasoa}}
+
+### 189 Hery : projets (il ne doit voir que le 2)
+GET {{host}}/api/projects
+Authorization: Bearer {{tokenHery}}
