@@ -1,5 +1,3 @@
-
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using TaskFlow.Data;
 using TaskFlow.DTOs;
@@ -10,89 +8,23 @@ using Xunit;
 
 namespace TaskFlow.Tests;
 
-// Faux utilisateur courant utilisé pour les tests.
-public class TestCurrentUser : ICurrentUser
+public class ProjectServiceTests : ServiceTestBase
 {
-    public TestCurrentUser(int userId) => UserId = userId;
-
-    public int UserId { get; }
-}
-
-public class ProjectServiceTests : IDisposable
-{
-    private readonly SqliteConnection _connection;
-    private readonly DbContextOptions<AppDbContext> _options;
-    private readonly int _userId;
-    private readonly int _teamId;
-
-    public ProjectServiceTests()
-    {
-        _connection = new SqliteConnection("DataSource=:memory:");
-        _connection.Open();
-
-        _options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlite(_connection)
-            .Options;
-
-        using var context = new AppDbContext(_options);
-        context.Database.EnsureCreated();
-
-        var user = new User
-        {
-            Email = "rasoa@test.com",
-            DisplayName = "Rasoa",
-            PasswordHash = "x"
-        };
-
-        context.Users.Add(user);
-        context.SaveChanges();
-
-                var team = new Team
-        {
-            Name = "Équipe Web",
-            CreatedById = user.Id
-        };
-
-        context.Teams.Add(team);
-        context.SaveChanges();
-
-        // NOUVEAU : Rasoa devient responsable de l'équipe
-        context.TeamMembers.Add(new TeamMember
-        {
-            TeamId = team.Id,
-            UserId = user.Id,
-            Role = TeamRole.Responsable,
-            JoinedAt = DateTime.UtcNow
-        });
-        context.SaveChanges();
-
-        _userId = user.Id;
-        _teamId = team.Id;
-    }
-
-    public void Dispose()
-    {
-        _connection.Dispose();
-    }
-
     private ProjectService CreateService(AppDbContext context)
     {
-        return new ProjectService(
-            context,
-            new TestCurrentUser(_userId));
+        return new ProjectService(context, new TestCurrentUser(ChefId));
     }
-
     // TEST 1 : crée un projet et son chef de projet.
     [Fact]
     public async Task CreateAsync_cree_le_projet_et_renvoie_les_noms()
     {
-        using var context = new AppDbContext(_options);
+        using var context = NewContext();
         var service = CreateService(context);
 
         var request = new CreateProjectRequest
         {
             Name = "Site vitrine",
-            TeamId = _teamId
+            TeamId = TeamId
         };
 
         var response = await service.CreateAsync(request);
@@ -110,7 +42,7 @@ public class ProjectServiceTests : IDisposable
 
         var member = project.Members.Single();
 
-        Assert.Equal(_userId, member.UserId);
+        Assert.Equal(ChefId, member.UserId);
         Assert.Equal(ProjectRole.ChefDeProjet, member.Role);
     }
 
@@ -118,7 +50,7 @@ public class ProjectServiceTests : IDisposable
     [Fact]
     public async Task CreateAsync_refuse_une_equipe_inexistante()
     {
-        using var context = new AppDbContext(_options);
+        using var context = NewContext();
         var service = CreateService(context);
 
         var request = new CreateProjectRequest
@@ -135,14 +67,14 @@ public class ProjectServiceTests : IDisposable
     [Fact]
     public async Task ArchiveAsync_marque_le_projet_comme_archive()
     {
-        using var context = new AppDbContext(_options);
+        using var context = NewContext();
         var service = CreateService(context);
 
         var created = await service.CreateAsync(
             new CreateProjectRequest
             {
                 Name = "Site vitrine",
-                TeamId = _teamId
+                TeamId = TeamId
             });
 
         await service.ArchiveAsync(created.Id);
@@ -156,13 +88,13 @@ public class ProjectServiceTests : IDisposable
     [Fact]
     public async Task CreateAsync_refuse_des_dates_invalides()
     {
-        using var context = new AppDbContext(_options);
+        using var context = NewContext();
         var service = CreateService(context);
 
         var request = new CreateProjectRequest
         {
             Name = "Projet avec dates invalides",
-            TeamId = _teamId,
+            TeamId = TeamId,
             StartDate = new DateTime(2026, 11, 20),
             DueDate = new DateTime(2026, 11, 10)
         };
@@ -175,7 +107,7 @@ public class ProjectServiceTests : IDisposable
     [Fact]
     public async Task GetByIdAsync_lance_exception_si_projet_absent()
     {
-        using var context = new AppDbContext(_options);
+        using var context = NewContext();
         var service = CreateService(context);
 
         await Assert.ThrowsAsync<NotFoundException>(
@@ -186,21 +118,21 @@ public class ProjectServiceTests : IDisposable
     [Fact]
     public async Task ListAsync_ne_renvoie_pas_les_projets_archives()
     {
-        using var context = new AppDbContext(_options);
+        using var context = NewContext();
         var service = CreateService(context);
 
         var premier = await service.CreateAsync(
             new CreateProjectRequest
             {
                 Name = "Premier",
-                TeamId = _teamId
+                TeamId = TeamId
             });
 
         var second = await service.CreateAsync(
             new CreateProjectRequest
             {
                 Name = "Second",
-                TeamId = _teamId
+                TeamId = TeamId
             });
 
         await service.ArchiveAsync(premier.Id);
@@ -217,14 +149,14 @@ public class ProjectServiceTests : IDisposable
     [Fact]
     public async Task UpdateAsync_refuse_un_projet_archive()
     {
-        using var context = new AppDbContext(_options);
+        using var context = NewContext();
         var service = CreateService(context);
 
         var created = await service.CreateAsync(
             new CreateProjectRequest
             {
                 Name = "Site vitrine",
-                TeamId = _teamId
+                TeamId = TeamId
             });
 
         await service.ArchiveAsync(created.Id);
@@ -242,14 +174,14 @@ public class ProjectServiceTests : IDisposable
     [Fact]
     public async Task ArchiveAsync_refuse_un_second_archivage()
     {
-        using var context = new AppDbContext(_options);
+        using var context = NewContext();
         var service = CreateService(context);
 
         var created = await service.CreateAsync(
             new CreateProjectRequest
             {
                 Name = "Site vitrine",
-                TeamId = _teamId
+                TeamId = TeamId
             });
 
         // Premier archivage : il doit réussir.
